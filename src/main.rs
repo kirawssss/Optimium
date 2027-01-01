@@ -6,6 +6,7 @@
 mod blocker;
 mod config;
 mod ext;
+mod lang;
 mod maj;
 mod panel;
 mod state;
@@ -14,6 +15,7 @@ mod tabs;
 mod ui;
 mod web;
 
+use lang::{T, keys, t};
 use state::*;
 use std::{
     cell::Cell,
@@ -212,6 +214,12 @@ fn set_fullscreen(on: bool) {
 
 // ---------------------------------------------------------------- fenêtre d'extension
 
+/// Textes de la fenêtre du bloqueur, transmis dans son adresse.
+fn popup_texts() -> String {
+    let all = [T::NoSite, T::Blocked, T::BlockerOff, T::Rules].map(t).join("\n");
+    all.bytes().map(|b| format!("%{b:02X}")).collect()
+}
+
 fn open_ext(i: usize) {
     let target = with(|a| {
         // Un clic sur l'icône d'une fenêtre ouverte la ferme, sans la rouvrir aussitôt.
@@ -225,7 +233,7 @@ fn open_ext(i: usize) {
             let page = e.man.popup.as_ref().or(e.man.options.as_ref())?;
             let mut url = format!("chrome-extension://{}/{}", e.id, page.trim_start_matches('/'));
             if e.man.folder == blocker::FOLDER {
-                url.push_str(&format!("?accent={:06x}", s.config.accent));
+                url.push_str(&format!("?accent={:06x}&lang={}&t={}", s.config.accent, lang::code(), popup_texts()));
             }
             Some((url, e.man.popup.is_some(), s.env.clone()?, s.layout(a).ext(i), a.scale, tab_url, tab))
         })
@@ -332,26 +340,26 @@ fn below(h: Hit) -> (i32, i32) {
 fn menu() {
     let (x, y) = below(Hit::Menu);
     let (bar, data, updated) = sh(|s| (s.show_bar, s.data.clone(), s.updated));
-    let bar = if bar { "Masquer la barre des favoris" } else { "Afficher la barre des favoris" };
-    let bar = format!("{bar}\tCtrl+Maj+B");
+    let bar = if bar { T::HideBar } else { T::ShowBar };
+    let item = |i: usize, k: T, shift: bool, key: char| (i, format!("{}\t{}", t(k), keys(shift, key)));
+    let line = || (0, String::new());
     let mut items = vec![
-        (1, "Nouvel onglet\tCtrl+T"),
-        (2, "Nouvelle fenêtre\tCtrl+N"),
-        (3, "Rouvrir l'onglet fermé\tCtrl+Maj+T"),
-        (0, ""),
-        (4, "Historique\tCtrl+H"),
-        (5, "Favoris\tCtrl+Maj+O"),
-        (6, &bar),
-        (0, ""),
-        (7, "Dossier des extensions"),
-        (8, "Réglages"),
-        (0, ""),
-        (9, "Quitter Optimium"),
+        item(1, T::NewTab, false, 'T'),
+        item(2, T::NewWindow, false, 'N'),
+        item(3, T::Reopen, true, 'T'),
+        line(),
+        item(4, T::History, false, 'H'),
+        item(5, T::Favorites, true, 'O'),
+        item(6, bar, true, 'B'),
+        line(),
+        (7, t(T::ExtFolder).into()),
+        (8, t(T::Settings).into()),
+        line(),
+        (9, t(T::Quit).into()),
     ];
     if updated {
-        items.splice(0..0, [(10, "Redémarrer pour mettre à jour"), (0, "")]);
+        items.splice(0..0, [(10, t(T::Update).into()), line()]);
     }
-    let items: Vec<_> = items.into_iter().map(|(i, t)| (i, t.to_string())).collect();
     match choose(&items, x, y, TPM_RIGHTALIGN) {
         1 => post(Action::New(None)),
         2 => post(Action::NewWindow),
@@ -360,7 +368,7 @@ fn menu() {
         5 => post(Action::Open(FAVORITES.into())),
         6 => post(Action::ToggleBar),
         7 => open_path(data.join("extensions")),
-        8 => open_path(data.join("reglages.json")),
+        8 => open_path(config::file(&data)),
         9 => post(Action::Quit),
         10 => post(Action::Restart),
         _ => {}
@@ -369,14 +377,14 @@ fn menu() {
 
 fn fav_menu(i: usize, x: i32, y: i32) {
     let Some((url, n)) = sh(|s| Some((s.favs.get(i)?.url.clone(), s.favs.len()))) else { return };
-    let mut items = vec![(1, "Ouvrir dans un nouvel onglet"), (0, "")];
+    let mut items = vec![(1, t(T::OpenNewTab)), (0, "")];
     if i > 0 {
-        items.push((2, "Déplacer à gauche"));
+        items.push((2, t(T::MoveLeft)));
     }
     if i + 1 < n {
-        items.push((3, "Déplacer à droite"));
+        items.push((3, t(T::MoveRight)));
     }
-    items.push((4, "Supprimer"));
+    items.push((4, t(T::Remove)));
     let items: Vec<_> = items.into_iter().map(|(i, t)| (i, t.to_string())).collect();
     let c = choose(&items, x, y, TPM_LEFTALIGN);
     if c == 1 {
@@ -416,9 +424,9 @@ fn tab_menu(i: usize, x: i32, y: i32) {
     let Some(Some((id, n))) = with(|a| Some((a.tabs.get(i)?.id, a.tabs.len()))) else { return };
     let mut items = vec![];
     if n > 1 {
-        items.push((1, "Déplacer dans une nouvelle fenêtre".to_string()));
+        items.push((1, t(T::ToWindow).to_string()));
     }
-    items.push((2, "Fermer\tCtrl+W".to_string()));
+    items.push((2, format!("{}\t{}", t(T::Close), keys(false, 'W'))));
     match choose(&items, x, y, TPM_LEFTALIGN) {
         1 => post(Action::Detach(id, 0.0)),
         2 => post(Action::Close(id)),
@@ -563,7 +571,7 @@ pub fn run(action: Action) {
         Action::Fatal(e) => unsafe {
             MessageBoxW(
                 Some(cur()),
-                &HSTRING::from(format!("Le moteur web n'a pas démarré.\n\n{e}")),
+                &HSTRING::from(format!("{}\n\n{e}", t(T::EngineFailed))),
                 w!("Optimium"),
                 MB_ICONERROR,
             );
@@ -1254,18 +1262,19 @@ pub fn create_window(place: Option<[i32; 4]>) -> Option<HWND> {
         .ok()?;
         let scale = GetDpiForWindow(hwnd) as f32 / 96.0;
         let palette = apply_theme(hwnd, is_dark(&sh(|s| s.config.clone())));
-        let field = |id: usize, cue: PCWSTR| -> Option<HWND> {
+        let field = |id: usize, cue: T| -> Option<HWND> {
             let e = CreateWindowExW(
                 WINDOW_EX_STYLE(0), w!("EDIT"), None, WS_CHILD | WINDOW_STYLE(ES_AUTOHSCROLL as u32), 0, 0, 10, 10,
                 Some(hwnd), None, Some(inst), None,
             )
             .ok()?;
             set_font(e, scale);
-            SendMessageW(e, EM_SETCUEBANNER, Some(WPARAM(1)), Some(LPARAM(cue.0 as _)));
+            let cue = HSTRING::from(t(cue));
+            SendMessageW(e, EM_SETCUEBANNER, Some(WPARAM(1)), Some(LPARAM(cue.as_ptr() as _)));
             let _ = SetWindowSubclass(e, Some(editproc), id, 0);
             Some(e)
         };
-        let (edit, search) = (field(1, w!("Rechercher ou saisir une adresse"))?, field(2, w!("Filtrer la liste"))?);
+        let (edit, search) = (field(1, T::Address)?, field(2, T::Filter)?);
         add_window(App {
             hwnd,
             edit,
@@ -1416,11 +1425,13 @@ fn main() -> Result<()> {
         )?;
         HUB.set(hub);
 
+        let config = config::load(&data);
+        lang::init(&config.language);
         let (session, show_bar) = store::load_session(&data.join("session.json"));
         let mut shared = Shared {
             env: None,
             painter: Painter::new()?,
-            config: config::load(&data),
+            config,
             exts: vec![],
             exts_started: false,
             closed: vec![],
@@ -1435,6 +1446,7 @@ fn main() -> Result<()> {
             restart: false,
             data: data.clone(),
         };
+        panel::CLEAR.set(shared.painter.width(t(T::ClearHistory)) + 32.0);
         for f in &mut shared.favs {
             f.width = shared.painter.width(&f.title).min(150.0) + 40.0;
         }

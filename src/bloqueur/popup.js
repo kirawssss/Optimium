@@ -1,6 +1,9 @@
 (async () => {
   const $ = id => document.getElementById(id);
-  const accent = new URLSearchParams(location.search).get('accent');
+  const q = new URLSearchParams(location.search), accent = q.get('accent');
+  const [aucun, bloque, coupe, regles] = (q.get('t') ||
+    'No site open\nAds and trackers blocked\nBlocker off on this site\nRules applied on this page:').split('\n');
+  if (q.get('lang')) document.documentElement.lang = q.get('lang');
   if (/^[0-9a-f]{6}$/i.test(accent)) document.documentElement.style.setProperty('--accent', '#' + accent);
   const [tab] = await chrome.tabs.query({active: true, currentWindow: true});
   const web = /^https?:/.test(tab?.url || '');
@@ -11,8 +14,8 @@
     const on = web && !sites.some(couvre);
     $('actif').checked = on;
     $('actif').disabled = !web;
-    $('site').textContent = site || 'Aucun site ouvert';
-    $('etat').textContent = !web ? '' : on ? 'Pubs et pistage bloqués' : 'Bloqueur coupé ici';
+    $('site').textContent = site || aucun;
+    $('etat').textContent = !web ? '' : on ? bloque : coupe;
   };
   montre();
   $('actif').onchange = async e => {
@@ -25,6 +28,6 @@
   if (web) {
     const r = await chrome.declarativeNetRequest.getMatchedRules({tabId: tab.id}).catch(() => null);
     const n = r?.rulesMatchedInfo.filter(x => x.rule.rulesetId === 'listes').length;
-    if (n !== undefined) $('compte').textContent = `${n} règle${n > 1 ? 's' : ''} appliquée${n > 1 ? 's' : ''} sur cette page`;
+    if (n !== undefined) $('compte').textContent = `${regles} ${n}`;
   }
 })();

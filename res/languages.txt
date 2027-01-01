@@ -1,0 +1,1084 @@
+[en]
+New tab
+New window
+Reopen closed tab
+History
+Favorites
+Show favorites bar
+Hide favorites bar
+Extensions folder
+Settings
+Quit Optimium
+Restart to update
+Open in new tab
+Move left
+Move right
+Remove
+Move to new window
+Close
+The web engine could not start.
+Search or enter address
+Filter list
+Clear history
+No results found.
+Pages you visit will appear here.
+Click the star in the address bar to add a page here.
+Clear all Optimium history?
+This cannot be undone. Favorites and site sign-ins are kept.
+Today
+Yesterday
+No site open
+Ads and trackers blocked
+Blocker off on this site
+Rules applied on this page:
+Ctrl Shift
+
+[fr]
+Nouvel onglet
+Nouvelle fenêtre
+Rouvrir l'onglet fermé
+Historique
+Favoris
+Afficher la barre des favoris
+Masquer la barre des favoris
+Dossier des extensions
+Réglages
+Quitter Optimium
+Redémarrer pour mettre à jour
+Ouvrir dans un nouvel onglet
+Déplacer à gauche
+Déplacer à droite
+Supprimer
+Déplacer dans une nouvelle fenêtre
+Fermer
+Le moteur web n'a pas démarré.
+Rechercher ou saisir une adresse
+Filtrer la liste
+Effacer l'historique
+Aucun résultat.
+Les pages visitées apparaîtront ici.
+Cliquez sur l'étoile de la barre d'adresse pour ajouter une page ici.
+Effacer tout l'historique d'Optimium ?
+Cette action est définitive. Les favoris et les connexions aux sites sont conservés.
+Aujourd'hui
+Hier
+Aucun site ouvert
+Pubs et pistage bloqués
+Bloqueur désactivé sur ce site
+Règles appliquées sur cette page :
+Ctrl Maj
+
+[es]
+Nueva pestaña
+Nueva ventana
+Reabrir pestaña cerrada
+Historial
+Favoritos
+Mostrar barra de favoritos
+Ocultar barra de favoritos
+Carpeta de extensiones
+Configuración
+Salir de Optimium
+Reiniciar para actualizar
+Abrir en una pestaña nueva
+Mover a la izquierda
+Mover a la derecha
+Eliminar
+Mover a una ventana nueva
+Cerrar
+No se pudo iniciar el motor web.
+Buscar o escribir una dirección
+Filtrar la lista
+Borrar historial
+No hay resultados.
+Las páginas que visites aparecerán aquí.
+Haz clic en la estrella de la barra de direcciones para añadir una página aquí.
+¿Borrar todo el historial de Optimium?
+Esta acción no se puede deshacer. Se conservan los favoritos y las sesiones iniciadas.
+Hoy
+Ayer
+Ningún sitio abierto
+Anuncios y rastreadores bloqueados
+Bloqueador desactivado en este sitio
+Reglas aplicadas en esta página:
+Ctrl Mayús
+
+[pt-BR]
+Nova guia
+Nova janela
+Reabrir guia fechada
+Histórico
+Favoritos
+Mostrar barra de favoritos
+Ocultar barra de favoritos
+Pasta de extensões
+Configurações
+Sair do Optimium
+Reiniciar para atualizar
+Abrir em uma nova guia
+Mover para a esquerda
+Mover para a direita
+Remover
+Mover para uma nova janela
+Fechar
+Não foi possível iniciar o mecanismo web.
+Pesquisar ou digitar um endereço
+Filtrar a lista
+Limpar histórico
+Nenhum resultado encontrado.
+As páginas que você visitar aparecerão aqui.
+Clique na estrela da barra de endereços para adicionar uma página aqui.
+Limpar todo o histórico do Optimium?
+Esta ação não pode ser desfeita. Os favoritos e os logins em sites são mantidos.
+Hoje
+Ontem
+Nenhum site aberto
+Anúncios e rastreadores bloqueados
+Bloqueador desativado neste site
+Regras aplicadas nesta página:
+Ctrl Shift
+
+[pt-PT]
+Novo separador
+Nova janela
+Reabrir separador fechado
+Histórico
+Favoritos
+Mostrar barra de favoritos
+Ocultar barra de favoritos
+Pasta de extensões
+Definições
+Sair do Optimium
+Reiniciar para atualizar
+Abrir num novo separador
+Mover para a esquerda
+Mover para a direita
+Remover
+Mover para uma nova janela
+Fechar
+Não foi possível iniciar o motor web.
+Pesquisar ou introduzir um endereço
+Filtrar a lista
+Limpar histórico
+Nenhum resultado encontrado.
+As páginas que visitar aparecerão aqui.
+Clique na estrela da barra de endereço para adicionar uma página aqui.
+Limpar todo o histórico do Optimium?
+Esta ação não pode ser anulada. Os favoritos e as sessões iniciadas são mantidos.
+Hoje
+Ontem
+Nenhum site aberto
+Anúncios e rastreadores bloqueados
+Bloqueador desativado neste site
+Regras aplicadas nesta página:
+Ctrl Shift
+
+[de]
+Neuer Tab
+Neues Fenster
+Geschlossenen Tab wieder öffnen
+Verlauf
+Favoriten
+Favoritenleiste einblenden
+Favoritenleiste ausblenden
+Erweiterungsordner
+Einstellungen
+Optimium beenden
+Zum Aktualisieren neu starten
+In neuem Tab öffnen
+Nach links verschieben
+Nach rechts verschieben
+Entfernen
+In neues Fenster verschieben
+Schließen
+Die Web-Engine konnte nicht gestartet werden.
+Suchen oder Adresse eingeben
+Liste filtern
+Verlauf löschen
+Keine Ergebnisse gefunden.
+Besuchte Seiten werden hier angezeigt.
+Klicken Sie auf den Stern in der Adressleiste, um hier eine Seite hinzuzufügen.
+Gesamten Verlauf von Optimium löschen?
+Dies kann nicht rückgängig gemacht werden. Favoriten und Anmeldungen bleiben erhalten.
+Heute
+Gestern
+Keine Website geöffnet
+Werbung und Tracker blockiert
+Blocker auf dieser Website deaktiviert
+Auf dieser Seite angewendete Regeln:
+Strg Umschalt
+
+[it]
+Nuova scheda
+Nuova finestra
+Riapri scheda chiusa
+Cronologia
+Preferiti
+Mostra barra dei preferiti
+Nascondi barra dei preferiti
+Cartella delle estensioni
+Impostazioni
+Esci da Optimium
+Riavvia per aggiornare
+Apri in una nuova scheda
+Sposta a sinistra
+Sposta a destra
+Rimuovi
+Sposta in una nuova finestra
+Chiudi
+Impossibile avviare il motore web.
+Cerca o inserisci un indirizzo
+Filtra l'elenco
+Cancella cronologia
+Nessun risultato.
+Le pagine visitate appariranno qui.
+Fai clic sulla stella nella barra degli indirizzi per aggiungere una pagina qui.
+Cancellare tutta la cronologia di Optimium?
+L'operazione non può essere annullata. I preferiti e gli accessi ai siti vengono conservati.
+Oggi
+Ieri
+Nessun sito aperto
+Annunci e tracker bloccati
+Blocco disattivato su questo sito
+Regole applicate in questa pagina:
+Ctrl Maiusc
+
+[nl]
+Nieuw tabblad
+Nieuw venster
+Gesloten tabblad opnieuw openen
+Geschiedenis
+Favorieten
+Favorietenbalk weergeven
+Favorietenbalk verbergen
+Map met extensies
+Instellingen
+Optimium afsluiten
+Opnieuw starten om bij te werken
+Openen in nieuw tabblad
+Naar links verplaatsen
+Naar rechts verplaatsen
+Verwijderen
+Naar nieuw venster verplaatsen
+Sluiten
+De webengine kan niet worden gestart.
+Zoek of voer een adres in
+Lijst filteren
+Geschiedenis wissen
+Geen resultaten gevonden.
+Bezochte pagina's verschijnen hier.
+Klik op de ster in de adresbalk om hier een pagina toe te voegen.
+Alle geschiedenis van Optimium wissen?
+Dit kan niet ongedaan worden gemaakt. Favorieten en aanmeldingen blijven behouden.
+Vandaag
+Gisteren
+Geen site geopend
+Advertenties en trackers geblokkeerd
+Blokkering uit op deze site
+Toegepaste regels op deze pagina:
+Ctrl Shift
+
+[pl]
+Nowa karta
+Nowe okno
+Otwórz ponownie zamkniętą kartę
+Historia
+Ulubione
+Pokaż pasek ulubionych
+Ukryj pasek ulubionych
+Folder rozszerzeń
+Ustawienia
+Zamknij Optimium
+Uruchom ponownie, aby zaktualizować
+Otwórz w nowej karcie
+Przesuń w lewo
+Przesuń w prawo
+Usuń
+Przenieś do nowego okna
+Zamknij
+Nie udało się uruchomić silnika przeglądarki.
+Wyszukaj lub wpisz adres
+Filtruj listę
+Wyczyść historię
+Brak wyników.
+Tutaj pojawią się odwiedzone strony.
+Kliknij gwiazdkę na pasku adresu, aby dodać tutaj stronę.
+Wyczyścić całą historię Optimium?
+Tej operacji nie można cofnąć. Ulubione i logowania w witrynach zostaną zachowane.
+Dzisiaj
+Wczoraj
+Brak otwartej witryny
+Reklamy i elementy śledzące zablokowane
+Blokowanie wyłączone w tej witrynie
+Reguły zastosowane na tej stronie:
+Ctrl Shift
+
+[cs]
+Nová karta
+Nové okno
+Znovu otevřít zavřenou kartu
+Historie
+Oblíbené
+Zobrazit panel oblíbených
+Skrýt panel oblíbených
+Složka rozšíření
+Nastavení
+Ukončit Optimium
+Restartovat a aktualizovat
+Otevřít na nové kartě
+Posunout doleva
+Posunout doprava
+Odebrat
+Přesunout do nového okna
+Zavřít
+Webový engine se nepodařilo spustit.
+Hledat nebo zadat adresu
+Filtrovat seznam
+Vymazat historii
+Nic nenalezeno.
+Zde se zobrazí navštívené stránky.
+Kliknutím na hvězdičku v adresním řádku sem přidáte stránku.
+Vymazat celou historii Optimium?
+Tuto akci nelze vrátit zpět. Oblíbené položky a přihlášení zůstanou zachovány.
+Dnes
+Včera
+Není otevřen žádný web
+Reklamy a sledování zablokovány
+Blokování je na tomto webu vypnuto
+Pravidla použitá na této stránce:
+Ctrl Shift
+
+[sk]
+Nová karta
+Nové okno
+Znova otvoriť zatvorenú kartu
+História
+Obľúbené
+Zobraziť panel obľúbených
+Skryť panel obľúbených
+Priečinok rozšírení
+Nastavenia
+Ukončiť Optimium
+Reštartovať a aktualizovať
+Otvoriť na novej karte
+Posunúť doľava
+Posunúť doprava
+Odstrániť
+Presunúť do nového okna
+Zavrieť
+Webový engine sa nepodarilo spustiť.
+Hľadať alebo zadať adresu
+Filtrovať zoznam
+Vymazať históriu
+Žiadne výsledky.
+Tu sa zobrazia navštívené stránky.
+Kliknutím na hviezdičku v paneli s adresou sem pridáte stránku.
+Vymazať celú históriu Optimium?
+Túto akciu nemožno vrátiť späť. Obľúbené položky a prihlásenia zostanú zachované.
+Dnes
+Včera
+Nie je otvorená žiadna stránka
+Reklamy a sledovanie zablokované
+Blokovanie je na tejto stránke vypnuté
+Pravidlá použité na tejto stránke:
+Ctrl Shift
+
+[hu]
+Új lap
+Új ablak
+Bezárt lap újranyitása
+Előzmények
+Kedvencek
+Kedvencek sáv megjelenítése
+Kedvencek sáv elrejtése
+Bővítmények mappája
+Beállítások
+Kilépés az Optimiumból
+Újraindítás a frissítéshez
+Megnyitás új lapon
+Mozgatás balra
+Mozgatás jobbra
+Eltávolítás
+Áthelyezés új ablakba
+Bezárás
+A webes motor nem indult el.
+Keresés vagy cím megadása
+Lista szűrése
+Előzmények törlése
+Nincs találat.
+Itt jelennek meg a meglátogatott oldalak.
+Kattintson a címsorban lévő csillagra, ha oldalt szeretne ide felvenni.
+Törli az Optimium összes előzményét?
+Ez nem vonható vissza. A kedvencek és a webhelyes bejelentkezések megmaradnak.
+Ma
+Tegnap
+Nincs megnyitott webhely
+Hirdetések és nyomkövetők letiltva
+A blokkoló ki van kapcsolva ezen a webhelyen
+Az oldalon alkalmazott szabályok:
+Ctrl Shift
+
+[ro]
+Filă nouă
+Fereastră nouă
+Redeschide fila închisă
+Istoric
+Preferințe
+Afișează bara de preferințe
+Ascunde bara de preferințe
+Dosarul extensiilor
+Setări
+Închide Optimium
+Repornește pentru actualizare
+Deschide într-o filă nouă
+Mută la stânga
+Mută la dreapta
+Elimină
+Mută într-o fereastră nouă
+Închide
+Motorul web nu a putut porni.
+Caută sau introdu o adresă
+Filtrează lista
+Șterge istoricul
+Niciun rezultat.
+Paginile vizitate vor apărea aici.
+Fă clic pe steaua din bara de adrese pentru a adăuga o pagină aici.
+Ștergi tot istoricul Optimium?
+Acțiunea nu poate fi anulată. Preferințele și conectările la site-uri se păstrează.
+Astăzi
+Ieri
+Niciun site deschis
+Reclame și elemente de urmărire blocate
+Blocare dezactivată pe acest site
+Reguli aplicate pe această pagină:
+Ctrl Shift
+
+[sv]
+Ny flik
+Nytt fönster
+Öppna stängd flik igen
+Historik
+Favoriter
+Visa favoritfältet
+Dölj favoritfältet
+Tilläggsmapp
+Inställningar
+Avsluta Optimium
+Starta om för att uppdatera
+Öppna i ny flik
+Flytta åt vänster
+Flytta åt höger
+Ta bort
+Flytta till nytt fönster
+Stäng
+Webbmotorn kunde inte starta.
+Sök eller ange en adress
+Filtrera listan
+Rensa historik
+Inga resultat hittades.
+Sidor du besöker visas här.
+Klicka på stjärnan i adressfältet för att lägga till en sida här.
+Rensa all historik i Optimium?
+Detta kan inte ångras. Favoriter och inloggningar behålls.
+I dag
+I går
+Ingen webbplats öppen
+Annonser och spårare blockerade
+Blockering avstängd på den här webbplatsen
+Regler som tillämpats på sidan:
+Ctrl Skift
+
+[da]
+Ny fane
+Nyt vindue
+Genåbn lukket fane
+Historik
+Favoritter
+Vis favoritlinjen
+Skjul favoritlinjen
+Mappe med udvidelser
+Indstillinger
+Afslut Optimium
+Genstart for at opdatere
+Åbn i ny fane
+Flyt til venstre
+Flyt til højre
+Fjern
+Flyt til nyt vindue
+Luk
+Webmotoren kunne ikke starte.
+Søg eller indtast en adresse
+Filtrer listen
+Ryd historik
+Ingen resultater fundet.
+Sider, du besøger, vises her.
+Klik på stjernen i adresselinjen for at tilføje en side her.
+Ryd al historik i Optimium?
+Dette kan ikke fortrydes. Favoritter og login bevares.
+I dag
+I går
+Intet websted åbent
+Annoncer og trackere blokeret
+Blokering slået fra på dette websted
+Regler anvendt på denne side:
+Ctrl Skift
+
+[nb]
+Ny fane
+Nytt vindu
+Åpne lukket fane på nytt
+Historikk
+Favoritter
+Vis favorittlinjen
+Skjul favorittlinjen
+Mappe for utvidelser
+Innstillinger
+Avslutt Optimium
+Start på nytt for å oppdatere
+Åpne i ny fane
+Flytt til venstre
+Flytt til høyre
+Fjern
+Flytt til nytt vindu
+Lukk
+Nettmotoren kunne ikke starte.
+Søk eller skriv inn en adresse
+Filtrer listen
+Slett historikk
+Ingen resultater.
+Sider du besøker, vises her.
+Klikk på stjernen i adressefeltet for å legge til en side her.
+Slette all historikk i Optimium?
+Dette kan ikke angres. Favoritter og pålogginger beholdes.
+I dag
+I går
+Ingen åpne nettsteder
+Annonser og sporere blokkert
+Blokkering er av på dette nettstedet
+Regler brukt på denne siden:
+Ctrl Skift
+
+[fi]
+Uusi välilehti
+Uusi ikkuna
+Avaa suljettu välilehti uudelleen
+Historia
+Suosikit
+Näytä suosikkipalkki
+Piilota suosikkipalkki
+Laajennuskansio
+Asetukset
+Lopeta Optimium
+Päivitä käynnistämällä uudelleen
+Avaa uudessa välilehdessä
+Siirrä vasemmalle
+Siirrä oikealle
+Poista
+Siirrä uuteen ikkunaan
+Sulje
+Verkkomoottoria ei voitu käynnistää.
+Hae tai kirjoita osoite
+Suodata luetteloa
+Tyhjennä historia
+Ei tuloksia.
+Vierailemasi sivut näkyvät täällä.
+Lisää sivu tänne napsauttamalla osoitepalkin tähteä.
+Tyhjennetäänkö koko Optimiumin historia?
+Tätä ei voi kumota. Suosikit ja kirjautumiset säilyvät.
+Tänään
+Eilen
+Ei avointa sivustoa
+Mainokset ja seuranta estetty
+Esto pois käytöstä tällä sivustolla
+Tällä sivulla käytetyt säännöt:
+Ctrl Vaihto
+
+[el]
+Νέα καρτέλα
+Νέο παράθυρο
+Άνοιγμα ξανά κλειστής καρτέλας
+Ιστορικό
+Αγαπημένα
+Εμφάνιση γραμμής αγαπημένων
+Απόκρυψη γραμμής αγαπημένων
+Φάκελος επεκτάσεων
+Ρυθμίσεις
+Έξοδος από το Optimium
+Επανεκκίνηση για ενημέρωση
+Άνοιγμα σε νέα καρτέλα
+Μετακίνηση αριστερά
+Μετακίνηση δεξιά
+Κατάργηση
+Μετακίνηση σε νέο παράθυρο
+Κλείσιμο
+Δεν ήταν δυνατή η εκκίνηση της μηχανής ιστού.
+Αναζήτηση ή εισαγωγή διεύθυνσης
+Φιλτράρισμα λίστας
+Εκκαθάριση ιστορικού
+Δεν βρέθηκαν αποτελέσματα.
+Οι σελίδες που επισκέπτεστε θα εμφανίζονται εδώ.
+Κάντε κλικ στο αστέρι στη γραμμή διευθύνσεων για να προσθέσετε μια σελίδα εδώ.
+Εκκαθάριση όλου του ιστορικού του Optimium;
+Η ενέργεια δεν αναιρείται. Τα αγαπημένα και οι συνδέσεις σε ιστότοπους διατηρούνται.
+Σήμερα
+Χθες
+Δεν υπάρχει ανοιχτός ιστότοπος
+Αποκλεισμός διαφημίσεων και παρακολούθησης
+Ο αποκλεισμός είναι ανενεργός σε αυτόν τον ιστότοπο
+Κανόνες που εφαρμόστηκαν στη σελίδα:
+Ctrl Shift
+
+[tr]
+Yeni sekme
+Yeni pencere
+Kapatılan sekmeyi yeniden aç
+Geçmiş
+Sık kullanılanlar
+Sık kullanılanlar çubuğunu göster
+Sık kullanılanlar çubuğunu gizle
+Uzantılar klasörü
+Ayarlar
+Optimium'dan çık
+Güncellemek için yeniden başlat
+Yeni sekmede aç
+Sola taşı
+Sağa taşı
+Kaldır
+Yeni pencereye taşı
+Kapat
+Web motoru başlatılamadı.
+Arayın veya adres girin
+Listeyi filtrele
+Geçmişi temizle
+Sonuç bulunamadı.
+Ziyaret ettiğiniz sayfalar burada görünür.
+Buraya sayfa eklemek için adres çubuğundaki yıldıza tıklayın.
+Tüm Optimium geçmişi temizlensin mi?
+Bu işlem geri alınamaz. Sık kullanılanlar ve site oturumları korunur.
+Bugün
+Dün
+Açık site yok
+Reklamlar ve izleyiciler engellendi
+Engelleyici bu sitede kapalı
+Bu sayfada uygulanan kurallar:
+Ctrl Shift
+
+[ru]
+Новая вкладка
+Новое окно
+Открыть закрытую вкладку
+История
+Избранное
+Показать панель избранного
+Скрыть панель избранного
+Папка расширений
+Настройки
+Выйти из Optimium
+Перезапустить для обновления
+Открыть в новой вкладке
+Переместить влево
+Переместить вправо
+Удалить
+Переместить в новое окно
+Закрыть
+Не удалось запустить веб-движок.
+Введите запрос или адрес
+Фильтр списка
+Очистить историю
+Ничего не найдено.
+Здесь появятся посещённые страницы.
+Нажмите на звёздочку в адресной строке, чтобы добавить сюда страницу.
+Очистить всю историю Optimium?
+Это действие нельзя отменить. Избранное и входы на сайты сохранятся.
+Сегодня
+Вчера
+Нет открытого сайта
+Реклама и трекеры заблокированы
+Блокировка отключена на этом сайте
+Правил применено на этой странице:
+Ctrl Shift
+
+[uk]
+Нова вкладка
+Нове вікно
+Відкрити закриту вкладку
+Історія
+Вибране
+Показати панель вибраного
+Сховати панель вибраного
+Папка розширень
+Налаштування
+Вийти з Optimium
+Перезапустити для оновлення
+Відкрити в новій вкладці
+Перемістити ліворуч
+Перемістити праворуч
+Видалити
+Перемістити в нове вікно
+Закрити
+Не вдалося запустити вебрушій.
+Введіть запит або адресу
+Фільтр списку
+Очистити історію
+Нічого не знайдено.
+Тут з'являться відвідані сторінки.
+Натисніть зірочку в адресному рядку, щоб додати сюди сторінку.
+Очистити всю історію Optimium?
+Цю дію не можна скасувати. Вибране та входи на сайти збережуться.
+Сьогодні
+Вчора
+Немає відкритого сайту
+Рекламу й трекери заблоковано
+Блокування вимкнено на цьому сайті
+Правил застосовано на цій сторінці:
+Ctrl Shift
+
+[ar]
+علامة تبويب جديدة
+نافذة جديدة
+إعادة فتح علامة التبويب المغلقة
+السجل
+المفضلة
+إظهار شريط المفضلة
+إخفاء شريط المفضلة
+مجلد الإضافات
+الإعدادات
+إنهاء Optimium
+إعادة التشغيل للتحديث
+فتح في علامة تبويب جديدة
+نقل إلى اليسار
+نقل إلى اليمين
+إزالة
+نقل إلى نافذة جديدة
+إغلاق
+تعذر بدء تشغيل محرك الويب.
+ابحث أو أدخل عنوانًا
+تصفية القائمة
+محو السجل
+لم يتم العثور على نتائج.
+ستظهر هنا الصفحات التي تزورها.
+انقر على النجمة في شريط العناوين لإضافة صفحة هنا.
+هل تريد محو سجل Optimium بالكامل؟
+لا يمكن التراجع عن هذا الإجراء. سيتم الاحتفاظ بالمفضلة وعمليات تسجيل الدخول.
+اليوم
+أمس
+لا يوجد موقع مفتوح
+تم حظر الإعلانات وأدوات التتبع
+الحظر متوقف على هذا الموقع
+القواعد المطبقة على هذه الصفحة:
+Ctrl Shift
+
+[he]
+כרטיסייה חדשה
+חלון חדש
+פתיחה מחדש של כרטיסייה שנסגרה
+היסטוריה
+מועדפים
+הצגת סרגל המועדפים
+הסתרת סרגל המועדפים
+תיקיית הרחבות
+הגדרות
+יציאה מ-Optimium
+הפעלה מחדש לעדכון
+פתיחה בכרטיסייה חדשה
+הזזה שמאלה
+הזזה ימינה
+הסרה
+העברה לחלון חדש
+סגירה
+לא ניתן היה להפעיל את מנוע האינטרנט.
+חיפוש או הזנת כתובת
+סינון הרשימה
+ניקוי היסטוריה
+לא נמצאו תוצאות.
+דפים שתבקרו בהם יופיעו כאן.
+לחצו על הכוכב בשורת הכתובת כדי להוסיף דף לכאן.
+לנקות את כל ההיסטוריה של Optimium?
+לא ניתן לבטל פעולה זו. המועדפים והכניסות לאתרים יישמרו.
+היום
+אתמול
+אין אתר פתוח
+פרסומות ומעקב נחסמו
+החסימה כבויה באתר זה
+כללים שהוחלו בדף זה:
+Ctrl Shift
+
+[hi]
+नया टैब
+नई विंडो
+बंद टैब फिर से खोलें
+इतिहास
+पसंदीदा
+पसंदीदा बार दिखाएँ
+पसंदीदा बार छिपाएँ
+एक्सटेंशन फ़ोल्डर
+सेटिंग
+Optimium बंद करें
+अपडेट के लिए फिर से शुरू करें
+नए टैब में खोलें
+बाएँ ले जाएँ
+दाएँ ले जाएँ
+हटाएँ
+नई विंडो में ले जाएँ
+बंद करें
+वेब इंजन शुरू नहीं हो सका।
+खोजें या पता लिखें
+सूची फ़िल्टर करें
+इतिहास मिटाएँ
+कोई परिणाम नहीं मिला।
+आपके देखे गए पेज यहाँ दिखेंगे।
+यहाँ पेज जोड़ने के लिए पता बार में तारे पर क्लिक करें।
+Optimium का पूरा इतिहास मिटाएँ?
+इसे वापस नहीं लाया जा सकता। पसंदीदा और साइट साइन-इन बने रहेंगे।
+आज
+कल
+कोई साइट खुली नहीं है
+विज्ञापन और ट्रैकर ब्लॉक किए गए
+इस साइट पर ब्लॉकर बंद है
+इस पेज पर लागू नियम:
+Ctrl Shift
+
+[id]
+Tab baru
+Jendela baru
+Buka kembali tab yang ditutup
+Riwayat
+Favorit
+Tampilkan bilah favorit
+Sembunyikan bilah favorit
+Folder ekstensi
+Pengaturan
+Keluar dari Optimium
+Mulai ulang untuk memperbarui
+Buka di tab baru
+Pindahkan ke kiri
+Pindahkan ke kanan
+Hapus
+Pindahkan ke jendela baru
+Tutup
+Mesin web tidak dapat dimulai.
+Cari atau masukkan alamat
+Filter daftar
+Hapus riwayat
+Tidak ada hasil.
+Halaman yang Anda kunjungi akan muncul di sini.
+Klik bintang di bilah alamat untuk menambahkan halaman di sini.
+Hapus semua riwayat Optimium?
+Tindakan ini tidak dapat dibatalkan. Favorit dan login situs tetap disimpan.
+Hari ini
+Kemarin
+Tidak ada situs yang terbuka
+Iklan dan pelacak diblokir
+Pemblokir nonaktif di situs ini
+Aturan yang diterapkan di halaman ini:
+Ctrl Shift
+
+[vi]
+Thẻ mới
+Cửa sổ mới
+Mở lại thẻ đã đóng
+Lịch sử
+Mục yêu thích
+Hiện thanh yêu thích
+Ẩn thanh yêu thích
+Thư mục tiện ích
+Cài đặt
+Thoát Optimium
+Khởi động lại để cập nhật
+Mở trong thẻ mới
+Chuyển sang trái
+Chuyển sang phải
+Xóa
+Chuyển sang cửa sổ mới
+Đóng
+Không thể khởi động công cụ web.
+Tìm kiếm hoặc nhập địa chỉ
+Lọc danh sách
+Xóa lịch sử
+Không tìm thấy kết quả.
+Các trang bạn truy cập sẽ xuất hiện ở đây.
+Nhấp vào ngôi sao trên thanh địa chỉ để thêm trang vào đây.
+Xóa toàn bộ lịch sử Optimium?
+Không thể hoàn tác thao tác này. Mục yêu thích và phiên đăng nhập được giữ lại.
+Hôm nay
+Hôm qua
+Không có trang web nào đang mở
+Đã chặn quảng cáo và trình theo dõi
+Đã tắt chặn trên trang web này
+Quy tắc áp dụng trên trang này:
+Ctrl Shift
+
+[th]
+แท็บใหม่
+หน้าต่างใหม่
+เปิดแท็บที่ปิดไปอีกครั้ง
+ประวัติ
+รายการโปรด
+แสดงแถบรายการโปรด
+ซ่อนแถบรายการโปรด
+โฟลเดอร์ส่วนขยาย
+การตั้งค่า
+ออกจาก Optimium
+รีสตาร์ทเพื่ออัปเดต
+เปิดในแท็บใหม่
+ย้ายไปทางซ้าย
+ย้ายไปทางขวา
+นำออก
+ย้ายไปหน้าต่างใหม่
+ปิด
+ไม่สามารถเริ่มเอนจินเว็บได้
+ค้นหาหรือป้อนที่อยู่
+กรองรายการ
+ล้างประวัติ
+ไม่พบผลลัพธ์
+หน้าที่คุณเข้าชมจะแสดงที่นี่
+คลิกดาวในแถบที่อยู่เพื่อเพิ่มหน้าที่นี่
+ล้างประวัติทั้งหมดของ Optimium หรือไม่
+การดำเนินการนี้ย้อนกลับไม่ได้ รายการโปรดและการลงชื่อเข้าใช้จะยังคงอยู่
+วันนี้
+เมื่อวาน
+ไม่มีเว็บไซต์ที่เปิดอยู่
+บล็อกโฆษณาและตัวติดตามแล้ว
+ปิดการบล็อกในเว็บไซต์นี้
+กฎที่ใช้ในหน้านี้:
+Ctrl Shift
+
+[ja]
+新しいタブ
+新しいウィンドウ
+閉じたタブを開く
+履歴
+お気に入り
+お気に入りバーを表示
+お気に入りバーを非表示
+拡張機能フォルダー
+設定
+Optimium を終了
+再起動して更新
+新しいタブで開く
+左へ移動
+右へ移動
+削除
+新しいウィンドウへ移動
+閉じる
+Web エンジンを起動できませんでした。
+検索またはアドレスを入力
+リストを絞り込む
+履歴を消去
+結果が見つかりません。
+閲覧したページがここに表示されます。
+アドレスバーの星をクリックすると、ここにページが追加されます。
+Optimium の履歴をすべて消去しますか?
+この操作は元に戻せません。お気に入りとサイトへのログインは保持されます。
+今日
+昨日
+開いているサイトはありません
+広告とトラッカーをブロック中
+このサイトではブロックがオフです
+このページに適用されたルール:
+Ctrl Shift
+
+[ko]
+새 탭
+새 창
+닫은 탭 다시 열기
+방문 기록
+즐겨찾기
+즐겨찾기 모음 표시
+즐겨찾기 모음 숨기기
+확장 프로그램 폴더
+설정
+Optimium 종료
+다시 시작하여 업데이트
+새 탭에서 열기
+왼쪽으로 이동
+오른쪽으로 이동
+제거
+새 창으로 이동
+닫기
+웹 엔진을 시작할 수 없습니다.
+검색 또는 주소 입력
+목록 필터링
+방문 기록 지우기
+결과가 없습니다.
+방문한 페이지가 여기에 표시됩니다.
+주소 표시줄의 별을 클릭하면 여기에 페이지가 추가됩니다.
+Optimium 방문 기록을 모두 지울까요?
+이 작업은 취소할 수 없습니다. 즐겨찾기와 사이트 로그인은 유지됩니다.
+오늘
+어제
+열린 사이트 없음
+광고 및 추적기 차단됨
+이 사이트에서 차단 꺼짐
+이 페이지에 적용된 규칙:
+Ctrl Shift
+
+[zh-Hans]
+新建标签页
+新建窗口
+重新打开关闭的标签页
+历史记录
+收藏夹
+显示收藏夹栏
+隐藏收藏夹栏
+扩展程序文件夹
+设置
+退出 Optimium
+重启以更新
+在新标签页中打开
+向左移动
+向右移动
+移除
+移动到新窗口
+关闭
+无法启动网页引擎。
+搜索或输入网址
+筛选列表
+清除历史记录
+未找到结果。
+你访问过的网页会显示在这里。
+点击地址栏中的星标，即可将网页添加到这里。
+清除 Optimium 的所有历史记录？
+此操作无法撤消。收藏夹和网站登录状态会保留。
+今天
+昨天
+没有打开的网站
+已拦截广告和跟踪器
+已在此网站关闭拦截
+此页面应用的规则数:
+Ctrl Shift
+
+[zh-Hant]
+新分頁
+新視窗
+重新開啟已關閉的分頁
+歷史記錄
+我的最愛
+顯示我的最愛列
+隱藏我的最愛列
+擴充功能資料夾
+設定
+結束 Optimium
+重新啟動以更新
+在新分頁中開啟
+向左移動
+向右移動
+移除
+移至新視窗
+關閉
+無法啟動網頁引擎。
+搜尋或輸入網址
+篩選清單
+清除歷史記錄
+找不到結果。
+你造訪過的網頁會顯示在這裡。
+點選網址列中的星號，即可將網頁加到這裡。
+要清除 Optimium 的所有歷史記錄嗎？
+此動作無法復原。我的最愛和網站登入狀態會保留。
+今天
+昨天
+沒有開啟的網站
+已封鎖廣告和追蹤器
+已在此網站關閉封鎖
+此頁面套用的規則數:
+Ctrl Shift

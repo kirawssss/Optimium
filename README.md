@@ -1,25 +1,32 @@
 # Optimium
 
-Navigateur web léger pour Windows, écrit en Rust. L'interface est native (Direct2D), les pages sont affichées par WebView2, le moteur déjà présent dans Windows 11.
+A lightweight web browser for Windows, written in Rust. The interface is native (Direct2D), and pages are rendered by WebView2, the engine already included in Windows 11.
 
-- Extensions Chrome non empaquetées, à déposer dans `donnees/extensions`
-- Bloqueur de publicités intégré (EasyList, EasyPrivacy, Liste FR)
-- Onglets détachables, historique, favoris, restauration des onglets
-- Mise en veille des onglets inactifs
-- Mises à jour automatiques
-- Thème, couleur, moteur de recherche et autres réglages dans `donnees/reglages.json`
+- Unpacked Chrome extensions: drop them into `data/extensions`
+- Built-in ad blocker (EasyList, EasyPrivacy, Liste FR)
+- Tear-off tabs, history, favorites, session restore
+- Inactive tabs go to sleep
+- Automatic updates
+- 31 interface languages, picked from your Windows settings
+- Theme, accent color, search engine and more in `data/settings.json`
 
-## Installer
+## Install
 
-Télécharger `Optimium.exe` depuis la [dernière version](https://github.com/kirawssss/Optimium/releases/latest) et le placer dans un dossier à lui : les données sont enregistrées à côté, dans `donnees`.
+Download `Optimium.exe` from the [latest release](https://github.com/kirawssss/Optimium/releases/latest) and put it in its own folder. Your data is stored next to it, in `data`.
 
-## Compiler
+## Languages
+
+Optimium follows the Windows display language and falls back to English. To force one, set `"language"` in `settings.json`, for example `"de"` or `"pt-BR"`.
+
+All texts are in [`res/languages.txt`](res/languages.txt), one block per language. Corrections are welcome.
+
+## Build
 
 ```
 cargo build --release
 ```
 
-## Limites connues
+## Known limitations
 
-- Les extensions qui reposent sur `chrome.userScripts` (Tampermonkey) ou sur un panneau latéral ne fonctionnent pas complètement.
-- Pour une extension, chaque onglet est vu comme une fenêtre séparée.
+- Extensions that rely on `chrome.userScripts` (Tampermonkey) or on a side panel do not fully work.
+- Extensions see each tab as a separate window.

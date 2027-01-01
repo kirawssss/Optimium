@@ -10,7 +10,7 @@ use windows::{Win32::System::Com::Urlmon::URLDownloadToFileW, core::HSTRING};
 
 pub const FOLDER: &str = "@bloqueur";
 /// À augmenter quand la conversion change, pour régénérer l'extension chez l'utilisateur.
-const REVISION: u32 = 1;
+const REVISION: u32 = 2;
 const MAX_AGE: Duration = Duration::from_secs(4 * 86400);
 const LISTS: [(&str, &str); 3] = [
     ("easylist", "https://easylist.to/easylist/easylist.txt"),
@@ -379,7 +379,7 @@ fn write(dir: &Path, c: &Converted, stamp: u64) -> std::io::Result<()> {
     let days = stamp / 86400;
     let manifest = json!({
         "manifest_version": 3,
-        "name": "Bloqueur d'Optimium",
+        "name": "Optimium Ad Blocker",
         "version": format!("{REVISION}.{days}.{}", stamp % 86400 / 2),
         // Clé publique fixe : l'identifiant, donc les sites autorisés, survit aux mises à jour.
         "key": include_str!("bloqueur/cle.txt").trim(),

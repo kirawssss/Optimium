@@ -1,4 +1,9 @@
 //! Historique, favoris et session, dans de simples fichiers texte de `donnees`.
+use crate::lang::{self, T};
+use windows::{
+    Win32::Globalization::{DATE_LONGDATE, GetDateFormatEx, GetTimeFormatEx, TIME_NOSECONDS},
+    core::{HSTRING, PCWSTR},
+};
 use crate::config::host;
 use serde_json::{Value, json};
 use std::{
@@ -278,32 +283,36 @@ fn local(secs: u64) -> SYSTEMTIME {
     loc
 }
 
+/// Heure au format choisi dans Windows : « 18:52 » ou « 6:52 PM ».
 pub fn clock(secs: u64) -> String {
-    let t = local(secs);
-    format!("{:02}:{:02}", t.wHour, t.wMinute)
+    let (t, mut b) = (local(secs), [0u16; 64]);
+    let n = unsafe { GetTimeFormatEx(PCWSTR::null(), TIME_NOSECONDS, Some(&t), PCWSTR::null(), Some(&mut b)) };
+    String::from_utf16_lossy(&b[..(n as usize).saturating_sub(1)])
 }
 
 pub fn day(secs: u64, now: u64) -> String {
-    const DAYS: [&str; 7] = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
-    const MONTHS: [&str; 12] = [
-        "janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre",
-        "décembre",
-    ];
     let t = local(secs);
     let same = |o: u64| {
         let o = local(o);
         (o.wYear, o.wMonth, o.wDay) == (t.wYear, t.wMonth, t.wDay)
     };
     if same(now) {
-        return "Aujourd'hui".into();
+        return lang::t(T::Today).into();
     }
     if same(now.saturating_sub(86400)) {
-        return "Hier".into();
+        return lang::t(T::Yesterday).into();
     }
-    let n = if t.wDay == 1 { "1er".into() } else { t.wDay.to_string() };
-    let month = MONTHS[(t.wMonth as usize).clamp(1, 12) - 1];
-    let year = if t.wYear == local(now).wYear { String::new() } else { format!(" {}", t.wYear) };
-    format!("{} {n} {month}{year}", DAYS[t.wDayOfWeek as usize % 7])
+    long_date(&t, lang::code())
+}
+
+fn long_date(t: &SYSTEMTIME, code: &str) -> String {
+    let mut b = [0u16; 128];
+    let n = unsafe {
+        GetDateFormatEx(&HSTRING::from(code), DATE_LONGDATE, Some(t), PCWSTR::null(), Some(&mut b), PCWSTR::null())
+    };
+    let s = String::from_utf16_lossy(&b[..(n as usize).saturating_sub(1)]);
+    let mut c = s.chars();
+    c.next().map_or(String::new(), |f| f.to_uppercase().chain(c).collect())
 }
 
 #[cfg(test)]
@@ -383,8 +392,12 @@ mod tests {
     #[test]
     fn jours() {
         let n = now();
-        assert_eq!((day(n, n), day(n - 86400, n)), ("Aujourd'hui".into(), "Hier".into()));
+        assert_eq!((day(n, n), day(n - 86400, n)), ("Today".into(), "Yesterday".into()));
         // 15 mars 2024 à midi UTC : un vendredi partout sauf aux antipodes.
-        assert_eq!(day(1710504000, 1710504000 + 400 * 86400), "Vendredi 15 mars 2024");
+        let t = local(1710504000);
+        let fr = long_date(&t, "fr");
+        assert!(fr.contains("15 mars 2024"), "{fr}");
+        let en = long_date(&t, "en");
+        assert!(en.contains("March") && en.contains("2024"), "{en}");
     }
 }

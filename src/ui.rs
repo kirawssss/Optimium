@@ -1,5 +1,6 @@
 //! Mise en page et dessin de la barre, en Direct2D logiciel (aucun périphérique 3D chargé).
 use crate::{
+    lang::{T, t},
     panel::{Frame, Row},
     state::{App, FAVORITES, HISTORY, Shared, Tab},
     store,
@@ -221,7 +222,7 @@ impl Painter {
                     DWRITE_FONT_STYLE_NORMAL,
                     DWRITE_FONT_STRETCH_NORMAL,
                     size,
-                    w!("fr-fr"),
+                    &HSTRING::from(crate::lang::code()),
                 )?;
                 f.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER)?;
                 f.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP)?;
@@ -459,25 +460,28 @@ impl Painter {
     fn page(&self, app: &App, sh: &Shared, w: f32, h: f32, bar: f32) {
         let (Some(pg), p) = (&app.page, app.palette) else { return };
         let f = Frame::new(w, h, bar);
-        self.write(if pg.history { "Historique" } else { "Favoris" }, &self.title, f.title(), p.text, 1.0);
+        self.write(if pg.history { t(T::History) } else { t(T::Favorites) }, &self.title, f.title(), p.text, 1.0);
         self.fill(f.field(), 10.0, p.field);
         let q = f.field();
         self.write("\u{E721}", &self.icon, rect(q.left + 4.0, q.top, q.left + 34.0, q.bottom), p.dim, 1.0);
         if pg.history && !sh.history.items.is_empty() {
             let r = f.clear();
             self.fill(r, 8.0, if app.hover == Hit::ClearAll { p.hover } else { p.field });
-            self.write("Effacer l'historique", &self.text, rect(r.left + 16.0, r.top, r.right, r.bottom), p.text, 1.0);
+            self.write(t(T::ClearHistory), &self.text, rect(r.left + 16.0, r.top, r.right, r.bottom), p.text, 1.0);
         }
         if pg.rows.is_empty() {
             let s = match (pg.query.trim().is_empty(), pg.history) {
-                (false, _) => "Aucun résultat pour cette recherche.",
-                (_, true) => "Les pages que tu visites apparaîtront ici.",
-                _ => "Clique sur l'étoile de la barre d'adresse pour ajouter une page ici.",
+                (false, _) => t(T::NoResults),
+                (_, true) => t(T::HistoryEmpty),
+                _ => t(T::FavoritesEmpty),
             };
             self.write(s, &self.text, rect(f.left, f.top, f.right, f.top + 40.0), p.dim, 1.0);
             return;
         }
         unsafe { self.rt.PushAxisAlignedClip(&rect(0.0, f.top, w, h), D2D1_ANTIALIAS_MODE_ALIASED) };
+        // « 6:52 PM » demande plus de place que « 18:52 ».
+        let long = pg.rows.iter().any(|r| matches!(r, Row::Item { time, .. } if time.len() > 5));
+        let column = if long { 72.0 } else { 48.0 };
         for i in f.visible(pg) {
             let r = f.row(pg, i);
             let (url, title, time) = match &pg.rows[i] {
@@ -493,8 +497,8 @@ impl Painter {
             }
             let mut x = r.left + 12.0;
             if !time.is_empty() {
-                self.write(time, &self.text, rect(x, r.top, x + 44.0, r.bottom), p.dim, 1.0);
-                x += 48.0;
+                self.write(time, &self.text, rect(x, r.top, x + column - 4.0, r.bottom), p.dim, 1.0);
+                x += column;
             }
             self.site(sh, url, x, r.top + 12.0, p.dim);
             let end = r.right - 44.0;

@@ -1,4 +1,4 @@
-//! Réglages lus dans `donnees/reglages.json`, et interprétation de la barre d'adresse.
+//! Réglages lus dans `data/settings.json`, et interprétation de la barre d'adresse.
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 
@@ -13,6 +13,7 @@ pub struct Config {
     /// Retrouver les onglets de la dernière fois au lancement.
     pub restore: bool,
     pub updates: bool,
+    pub language: String,
 }
 
 pub fn data_dir() -> PathBuf {
@@ -20,22 +21,31 @@ pub fn data_dir() -> PathBuf {
         return d.into();
     }
     let exe = std::env::current_exe().unwrap_or_default();
-    exe.parent().unwrap_or(Path::new(".")).join("donnees")
+    let dir = exe.parent().unwrap_or(Path::new(".")).to_path_buf();
+    // Les premières versions rangeaient tout dans `donnees`.
+    let old = dir.join("donnees");
+    if old.is_dir() { old } else { dir.join("data") }
+}
+
+pub fn file(dir: &Path) -> PathBuf {
+    let old = dir.join("reglages.json");
+    if old.is_file() { old } else { dir.join("settings.json") }
 }
 
 pub fn load(dir: &Path) -> Config {
-    let file = dir.join("reglages.json");
+    let file = file(dir);
     let text = std::fs::read_to_string(&file).ok();
     if text.is_none() {
         let d = json!({
             "theme": "auto",
             "accent": "#3FC6A0",
-            "recherche": "https://search.brave.com/search?q=%s",
-            "bloqueur": true,
-            "restaurer_onglets": true,
-            "mises_a_jour": true,
-            "veille_minutes": 5,
-            "jamais_en_veille": ["web.whatsapp.com", "discord.com"]
+            "language": "auto",
+            "search": "https://search.brave.com/search?q=%s",
+            "ad_blocker": true,
+            "restore_tabs": true,
+            "auto_update": true,
+            "sleep_minutes": 5,
+            "never_sleep": ["web.whatsapp.com", "discord.com"]
         });
         let _ = std::fs::write(&file, serde_json::to_string_pretty(&d).unwrap_or_default());
     }
@@ -44,17 +54,20 @@ pub fn load(dir: &Path) -> Config {
 
 fn parse(text: &str) -> Config {
     let v: Value = serde_json::from_str(text.trim_start_matches('\u{feff}')).unwrap_or(Value::Null);
+    // Chaque réglage est aussi reconnu sous son ancien nom français.
+    let get = |k: &str, old: &str| if v[k].is_null() { &v[old] } else { &v[k] };
     let s = |k: &str, d: &str| v[k].as_str().unwrap_or(d).to_string();
-    let search = s("recherche", "");
+    let search = get("search", "recherche").as_str().unwrap_or("").to_string();
     Config {
+        language: s("language", "auto"),
         theme: s("theme", "auto"),
         accent: u32::from_str_radix(s("accent", "").trim_start_matches('#'), 16).unwrap_or(0x3FC6A0) & 0xFFFFFF,
         search: if search.contains("%s") { search } else { "https://search.brave.com/search?q=%s".into() },
-        sleep_minutes: v["veille_minutes"].as_f64().unwrap_or(5.0),
-        restore: v["restaurer_onglets"].as_bool().unwrap_or(true),
-        updates: v["mises_a_jour"].as_bool().unwrap_or(true),
-        blocker: v["bloqueur"].as_bool().unwrap_or(true),
-        never_sleep: v["jamais_en_veille"]
+        sleep_minutes: get("sleep_minutes", "veille_minutes").as_f64().unwrap_or(5.0),
+        restore: get("restore_tabs", "restaurer_onglets").as_bool().unwrap_or(true),
+        updates: get("auto_update", "mises_a_jour").as_bool().unwrap_or(true),
+        blocker: get("ad_blocker", "bloqueur").as_bool().unwrap_or(true),
+        never_sleep: get("never_sleep", "jamais_en_veille")
             .as_array()
             .map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_lowercase)).collect())
             .unwrap_or_default(),
@@ -125,6 +138,15 @@ pub fn to_url(input: &str, search: &str) -> String {
 mod tests {
     use super::*;
     const S: &str = "https://s/?q=%s";
+
+    #[test]
+    fn anciens_reglages() {
+        let old = parse(r#"{"bloqueur":false,"veille_minutes":9,"jamais_en_veille":["A.fr"],"mises_a_jour":false}"#);
+        let new = parse(r#"{"ad_blocker":false,"sleep_minutes":9,"never_sleep":["a.fr"],"auto_update":false}"#);
+        for c in [old, new] {
+            assert!(!c.blocker && !c.updates && c.restore && c.sleep_minutes == 9.0 && c.never_sleep == ["a.fr"]);
+        }
+    }
 
     #[test]
     fn adresses() {

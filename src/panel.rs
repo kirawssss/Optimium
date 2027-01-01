@@ -1,4 +1,5 @@
 //! Pages natives (historique, favoris) et liste de suggestions sous la barre d'adresse.
+use crate::lang::{T, t};
 use crate::{state::*, store, ui::*};
 use windows::{
     Win32::{
@@ -17,6 +18,11 @@ impl Row {
     fn height(&self) -> f32 {
         if matches!(self, Row::Day(_)) { 46.0 } else { 40.0 }
     }
+}
+
+thread_local! {
+    /// Largeur du bouton « Effacer l'historique », selon la langue.
+    pub static CLEAR: std::cell::Cell<f32> = const { std::cell::Cell::new(136.0) };
 }
 
 pub struct Page {
@@ -75,7 +81,7 @@ impl Frame {
         rect(self.left, self.top - 56.0, self.right, self.top - 20.0)
     }
     pub fn clear(&self) -> D2D_RECT_F {
-        rect(self.right - 136.0, self.top - 102.0, self.right, self.top - 70.0)
+        rect(self.right - CLEAR.get(), self.top - 102.0, self.right, self.top - 70.0)
     }
     pub fn row(&self, p: &Page, i: usize) -> D2D_RECT_F {
         let y = self.top - p.scroll;
@@ -162,7 +168,7 @@ pub fn clear_history() {
     let ok = unsafe {
         MessageBoxW(
             Some(cur()),
-            w!("Effacer tout l'historique d'Optimium ?\n\nCette action est définitive. Les favoris et les connexions aux sites sont conservés."),
+            &HSTRING::from(format!("{}\n\n{}", t(T::ClearAsk), t(T::ClearNote))),
             w!("Optimium"),
             MB_OKCANCEL | MB_ICONWARNING | MB_DEFBUTTON2,
         )

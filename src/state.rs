@@ -1,5 +1,6 @@
 //! État d'Optimium. Chaque fenêtre a son `App` ; ce qui est commun à toutes vit dans `Shared`.
 //! `cur()` désigne la fenêtre en cours de traitement, et `with` donne accès à son état.
+use crate::lang::{T, t};
 use crate::{config, ext, panel::Page, store, ui::*};
 use std::{
     cell::{Cell, RefCell},
@@ -128,9 +129,9 @@ impl Tab {
     }
     pub fn label(&self) -> &str {
         match self.url.as_str() {
-            "" => "Nouvel onglet",
-            HISTORY => "Historique",
-            FAVORITES => "Favoris",
+            "" => t(T::NewTab),
+            HISTORY => t(T::History),
+            FAVORITES => t(T::Favorites),
             _ if !self.title.is_empty() => &self.title,
             u => u,
         }

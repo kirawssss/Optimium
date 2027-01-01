@@ -1,8 +1,8 @@
 [package]
 name = "optimium"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
-description = "Navigateur léger, natif en Rust"
+description = "Lightweight web browser for Windows, native Rust"
 
 [dependencies]
 serde_json = "1"
