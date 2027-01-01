@@ -1,0 +1,333 @@
+//! État d'Optimium. Chaque fenêtre a son `App` ; ce qui est commun à toutes vit dans `Shared`.
+//! `cur()` désigne la fenêtre en cours de traitement, et `with` donne accès à son état.
+use crate::{config, ext, panel::Page, store, ui::*};
+use std::{
+    cell::{Cell, RefCell},
+    collections::{HashMap, VecDeque},
+    path::PathBuf,
+    rc::Rc,
+    time::Instant,
+};
+use webview2_com::Microsoft::Web::WebView2::Win32::*;
+use windows::Win32::{
+    Foundation::*,
+    Graphics::{Direct2D::ID2D1Bitmap, Gdi::InvalidateRect},
+    System::Com::IStream,
+    UI::WindowsAndMessaging::*,
+};
+
+pub const WM_ACTION: u32 = WM_APP + 1;
+pub const HISTORY: &str = "optimium:historique";
+pub const FAVORITES: &str = "optimium:favoris";
+
+pub enum Action {
+    New(Option<String>),
+    NewWindow,
+    Popup(u32, ICoreWebView2NewWindowRequestedEventArgs, ICoreWebView2Deferral),
+    Close(u32),
+    CloseActive,
+    Activate(u32),
+    Step(i32),
+    Nth(usize),
+    Reopen,
+    Go(String),
+    Open(String),
+    /// Onglet à sortir dans une nouvelle fenêtre, avec le point saisi dans l'onglet.
+    Detach(u32, f32),
+    /// Onglet à ranger dans une autre fenêtre, à la position donnée.
+    Attach(u32, isize, usize),
+    Back,
+    Forward,
+    Reload,
+    FocusAddress,
+    LeaveAddress,
+    Typing,
+    Filter,
+    SuggestMove(i32),
+    SuggestPick(usize),
+    SuggestHide,
+    ToggleFav,
+    ToggleBar,
+    EnvReady(ICoreWebView2Environment),
+    Fatal(String),
+    Ready(u32, ICoreWebView2Controller),
+    Url(u32, String),
+    Title(u32, String),
+    Loading(u32),
+    Done(u32, bool),
+    History(u32),
+    Icon(u32, Option<IStream>),
+    Fullscreen(u32, bool),
+    Slept(u32),
+    ExtReady(ext::Manifest, String),
+    Ext(usize),
+    PopupReady(ICoreWebView2Controller, String),
+    PopupSize(f64, f64),
+    /// Ferme la fenêtre d'extension indiquée, si c'est encore elle qui est ouverte.
+    PopupClose(isize),
+    Menu,
+    Layout,
+    Quit,
+    Restart,
+}
+
+impl Action {
+    /// Un onglet peut changer de fenêtre : ses actions le suivent.
+    fn tab(&self) -> Option<u32> {
+        use Action::*;
+        match self {
+            Popup(i, ..) | Close(i) | Activate(i) | Detach(i, _) | Attach(i, ..) | Ready(i, _) | Url(i, _)
+            | Title(i, _) | Loading(i) | Done(i, _) | History(i) | Icon(i, _) | Fullscreen(i, _) | Slept(i) => Some(*i),
+            _ => None,
+        }
+    }
+}
+
+pub struct Tab {
+    pub id: u32,
+    pub url: String,
+    pub title: String,
+    pub icon: Option<ID2D1Bitmap>,
+    pub ctrl: Option<ICoreWebView2Controller>,
+    pub creating: bool,
+    pub pending: Option<String>,
+    pub opener: Option<(ICoreWebView2NewWindowRequestedEventArgs, ICoreWebView2Deferral)>,
+    pub loading: bool,
+    /// La dernière page a bien chargé : elle peut entrer dans l'historique.
+    pub good: bool,
+    pub recorded: String,
+    pub back: bool,
+    pub forward: bool,
+    pub sleeping: bool,
+    pub last_used: Instant,
+}
+
+impl Tab {
+    pub fn new(id: u32) -> Self {
+        Self {
+            id,
+            url: String::new(),
+            title: String::new(),
+            icon: None,
+            ctrl: None,
+            creating: false,
+            pending: None,
+            opener: None,
+            loading: false,
+            good: false,
+            recorded: String::new(),
+            back: false,
+            forward: false,
+            sleeping: false,
+            last_used: Instant::now(),
+        }
+    }
+    /// Faux pour un nouvel onglet, l'historique et les favoris, dessinés sans moteur web.
+    pub fn shows_page(&self) -> bool {
+        !self.url.is_empty() && !is_native(&self.url)
+    }
+    pub fn label(&self) -> &str {
+        match self.url.as_str() {
+            "" => "Nouvel onglet",
+            HISTORY => "Historique",
+            FAVORITES => "Favoris",
+            _ if !self.title.is_empty() => &self.title,
+            u => u,
+        }
+    }
+    pub fn web(&self) -> Option<ICoreWebView2> {
+        unsafe { self.ctrl.as_ref()?.CoreWebView2().ok() }
+    }
+}
+
+pub fn is_native(url: &str) -> bool {
+    url == HISTORY || url == FAVORITES
+}
+
+pub struct Ext {
+    pub id: String,
+    pub man: ext::Manifest,
+    pub icon: Option<ID2D1Bitmap>,
+}
+
+pub struct Shared {
+    pub env: Option<ICoreWebView2Environment>,
+    pub painter: Painter,
+    pub config: config::Config,
+    pub data: PathBuf,
+    pub exts: Vec<Ext>,
+    pub exts_started: bool,
+    pub closed: Vec<String>,
+    pub next_id: u32,
+    pub history: store::History,
+    pub favs: Vec<store::Fav>,
+    pub show_bar: bool,
+    /// Icônes des sites, par hôte, pour les favoris et les onglets restaurés.
+    pub icons: HashMap<String, ID2D1Bitmap>,
+    pub dirty: bool,
+    pub quitting: bool,
+    /// Une nouvelle version est en place, il reste à redémarrer.
+    pub updated: bool,
+    pub restart: bool,
+}
+impl Shared {
+    pub fn layout(&self, a: &App) -> Layout {
+        let w = crate::client(a.hwnd).right as f32 / a.scale;
+        let favs: Vec<f32> = if self.show_bar { self.favs.iter().map(|f| f.width).collect() } else { vec![] };
+        Layout::new(w, a.tabs.len(), self.exts.len(), &favs)
+    }
+    pub fn favs_changed(&mut self) {
+        for f in self.favs.iter_mut().filter(|f| f.width == 0.0) {
+            f.width = self.painter.width(&f.title).min(150.0) + 40.0;
+        }
+        store::save_favs(&self.data.join("favoris.json"), &self.favs);
+    }
+}
+
+pub struct Drag {
+    pub id: u32,
+    /// Distance entre le bord gauche de l'onglet et la souris.
+    pub grab: f32,
+    pub x: f32,
+    pub start: (i32, i32),
+    pub moving: bool,
+}
+
+pub struct App {
+    pub hwnd: HWND,
+    pub edit: HWND,
+    pub search: HWND,
+    pub popup: HWND,
+    pub popup_ctrl: Option<ICoreWebView2Controller>,
+    pub popup_closed: Instant,
+    pub popup_ext: usize,
+    pub palette: Palette,
+    pub scale: f32,
+    pub tabs: Vec<Tab>,
+    pub active: u32,
+    pub hover: Hit,
+    pub pressed: Hit,
+    pub editing: bool,
+    pub fullscreen: Option<WINDOWPLACEMENT>,
+    pub page: Option<Page>,
+    pub list: HWND,
+    pub sugg: Vec<store::Suggestion>,
+    pub picked: Option<usize>,
+    pub typed: String,
+    pub completion: Option<(String, String)>,
+    pub drag: Option<Drag>,
+    /// La fenêtre est déplacée par son unique onglet : elle peut être déposée dans une autre.
+    pub tab_move: bool,
+    pub drop_at: Option<usize>,
+}
+impl App {
+    pub fn active_index(&self) -> usize {
+        self.tabs.iter().position(|t| t.id == self.active).unwrap_or(0)
+    }
+    pub fn tab(&mut self, id: u32) -> Option<&mut Tab> {
+        self.tabs.iter_mut().find(|t| t.id == id)
+    }
+    pub fn current(&mut self) -> Option<&mut Tab> {
+        let id = self.active;
+        self.tab(id)
+    }
+    /// Ne pas appeler depuis `sh` : utiliser alors `Shared::layout`.
+    pub fn layout(&self) -> Layout {
+        sh(|s| s.layout(self))
+    }
+}
+
+type Windows = Vec<(isize, Rc<RefCell<App>>)>;
+thread_local! {
+    static APPS: RefCell<Windows> = const { RefCell::new(vec![]) };
+    static SHARED: RefCell<Option<Shared>> = const { RefCell::new(None) };
+    static QUEUE: RefCell<VecDeque<(isize, Action)>> = const { RefCell::new(VecDeque::new()) };
+    static CUR: Cell<isize> = const { Cell::new(0) };
+    /// Fenêtre invisible qui reçoit la file d'actions, quelle que soit la fenêtre concernée.
+    pub static HUB: Cell<HWND> = const { Cell::new(HWND(std::ptr::null_mut())) };
+    pub static LAST: Cell<isize> = const { Cell::new(0) };
+}
+
+pub fn cur() -> HWND {
+    HWND(CUR.get() as _)
+}
+
+/// Exécute `f` au nom de la fenêtre `h`.
+pub fn at<R>(h: HWND, f: impl FnOnce() -> R) -> R {
+    let old = CUR.replace(h.0 as isize);
+    let r = f();
+    CUR.set(old);
+    r
+}
+
+pub fn with<R>(f: impl FnOnce(&mut App) -> R) -> Option<R> {
+    let a = APPS.with(|l| l.borrow().iter().find(|x| x.0 == CUR.get()).map(|x| x.1.clone()))?;
+    let mut a = a.try_borrow_mut().ok()?;
+    Some(f(&mut a))
+}
+
+/// Accès à l'état commun. Jamais imbriqué, et rien ici ne doit relancer la boucle de messages.
+pub fn sh<R>(f: impl FnOnce(&mut Shared) -> R) -> R {
+    SHARED.with(|s| f(s.borrow_mut().as_mut().expect("état commun")))
+}
+pub fn set_shared(s: Option<Shared>) {
+    let old = SHARED.with(|c| std::mem::replace(&mut *c.borrow_mut(), s));
+    drop(old);
+}
+pub fn alive() -> bool {
+    SHARED.with(|s| s.try_borrow().map_or(true, |s| s.is_some()))
+}
+
+pub fn windows() -> Vec<HWND> {
+    APPS.with(|l| l.borrow().iter().map(|x| HWND(x.0 as _)).collect())
+}
+pub fn add_window(a: App) {
+    APPS.with(|l| l.borrow_mut().push((a.hwnd.0 as isize, Rc::new(RefCell::new(a)))));
+}
+pub fn remove_window(h: HWND) {
+    let old = APPS.with(|l| {
+        let mut l = l.borrow_mut();
+        l.iter().position(|x| x.0 == h.0 as isize).map(|i| l.remove(i))
+    });
+    drop(old);
+}
+pub fn window_of(id: u32) -> Option<HWND> {
+    windows().into_iter().find(|h| at(*h, || with(|a| a.tab(id).is_some())) == Some(true))
+}
+
+pub fn post(a: Action) {
+    post_to(cur(), a);
+}
+pub fn post_to(h: HWND, a: Action) {
+    QUEUE.with(|q| q.borrow_mut().push_back((h.0 as isize, a)));
+    unsafe {
+        let _ = PostMessageW(Some(HUB.get()), WM_ACTION, WPARAM(0), LPARAM(0));
+    }
+}
+pub fn dispatch() {
+    let Some((h, a)) = QUEUE.with(|q| q.borrow_mut().pop_front()) else { return };
+    let all = windows();
+    let target = a.tab().and_then(window_of).or_else(|| {
+        let known = |h: isize| all.iter().copied().find(|w| w.0 as isize == h);
+        known(h).or_else(|| known(LAST.get())).or(all.first().copied())
+    });
+    if let Some(h) = target {
+        at(h, || crate::run(a));
+    }
+}
+pub fn clear_queue() {
+    let old = QUEUE.with(|q| std::mem::take(&mut *q.borrow_mut()));
+    drop(old);
+}
+
+pub fn redraw() {
+    unsafe {
+        let _ = InvalidateRect(Some(cur()), None, false);
+    }
+}
+pub fn everywhere(f: impl Fn()) {
+    windows().into_iter().for_each(|h| at(h, &f));
+}
+pub fn dirty() {
+    sh(|s| s.dirty = true);
+}

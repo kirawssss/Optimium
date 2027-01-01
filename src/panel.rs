@@ -1,0 +1,315 @@
+//! Pages natives (historique, favoris) et liste de suggestions sous la barre d'adresse.
+use crate::{state::*, store, ui::*};
+use windows::{
+    Win32::{
+        Foundation::*,
+        Graphics::{Direct2D::Common::D2D_RECT_F, Dwm::*, Gdi::*},
+        UI::{Controls::*, WindowsAndMessaging::*},
+    },
+    core::*,
+};
+
+pub enum Row {
+    Day(String),
+    Item { url: String, title: String, time: String },
+}
+impl Row {
+    fn height(&self) -> f32 {
+        if matches!(self, Row::Day(_)) { 46.0 } else { 40.0 }
+    }
+}
+
+pub struct Page {
+    pub history: bool,
+    pub query: String,
+    pub rows: Vec<Row>,
+    /// Position de chaque ligne, puis hauteur totale.
+    ys: Vec<f32>,
+    pub scroll: f32,
+}
+
+impl Page {
+    pub fn new(s: &Shared, url: &str, query: &str, scroll: f32) -> Self {
+        let history = url == HISTORY;
+        let w = store::words(query);
+        let (mut rows, now) = (vec![], store::now());
+        if history {
+            let mut last = String::new();
+            for e in s.history.items.iter().rev().filter(|e| w.is_empty() || store::matches(&w, &e.url, &e.title)) {
+                let d = store::day(e.last, now);
+                if d != last {
+                    rows.push(Row::Day(d.clone()));
+                    last = d;
+                }
+                rows.push(Row::Item { url: e.url.clone(), title: e.title.clone(), time: store::clock(e.last) });
+            }
+        } else {
+            let list = s.favs.iter().filter(|f| w.is_empty() || store::matches(&w, &f.url, &f.title));
+            rows.extend(list.map(|f| Row::Item { url: f.url.clone(), title: f.title.clone(), time: String::new() }));
+        }
+        let mut ys = vec![0.0];
+        for r in &rows {
+            ys.push(ys[ys.len() - 1] + r.height());
+        }
+        Self { history, query: query.into(), rows, ys, scroll }
+    }
+}
+
+/// Place des éléments de la page dans la fenêtre, en pixels logiques.
+#[derive(Clone, Copy)]
+pub struct Frame {
+    pub left: f32,
+    pub right: f32,
+    pub top: f32,
+    pub bottom: f32,
+}
+impl Frame {
+    pub fn new(w: f32, h: f32, bar: f32) -> Self {
+        let c = (w - 48.0).clamp(200.0, 760.0);
+        Self { left: ((w - c) / 2.0).round(), right: ((w + c) / 2.0).round(), top: bar + 124.0, bottom: h }
+    }
+    pub fn title(&self) -> D2D_RECT_F {
+        rect(self.left, self.top - 104.0, self.right, self.top - 68.0)
+    }
+    pub fn field(&self) -> D2D_RECT_F {
+        rect(self.left, self.top - 56.0, self.right, self.top - 20.0)
+    }
+    pub fn clear(&self) -> D2D_RECT_F {
+        rect(self.right - 136.0, self.top - 102.0, self.right, self.top - 70.0)
+    }
+    pub fn row(&self, p: &Page, i: usize) -> D2D_RECT_F {
+        let y = self.top - p.scroll;
+        rect(self.left, y + p.ys[i], self.right, y + p.ys[i + 1])
+    }
+    pub fn cross(&self, r: &D2D_RECT_F) -> D2D_RECT_F {
+        rect(self.right - 36.0, r.top + 6.0, self.right - 8.0, r.bottom - 6.0)
+    }
+    pub fn max_scroll(&self, p: &Page) -> f32 {
+        (p.ys[p.rows.len()] + 24.0 - (self.bottom - self.top)).max(0.0)
+    }
+    pub fn visible(&self, p: &Page) -> std::ops::Range<usize> {
+        let a = p.ys.partition_point(|y| *y <= p.scroll).saturating_sub(1);
+        let b = p.ys.partition_point(|y| *y < p.scroll + self.bottom - self.top);
+        a.min(p.rows.len())..b.min(p.rows.len())
+    }
+    pub fn hit(&self, p: &Page, x: f32, y: f32) -> Hit {
+        if p.history && inside(&self.clear(), x, y) {
+            return Hit::ClearAll;
+        }
+        if y < self.top || x < self.left || x >= self.right {
+            return Hit::None;
+        }
+        for i in self.visible(p) {
+            let r = self.row(p, i);
+            if matches!(p.rows[i], Row::Item { .. }) && inside(&r, x, y) {
+                return if inside(&self.cross(&r), x, y) { Hit::RowDelete(i) } else { Hit::Row(i) };
+            }
+        }
+        Hit::None
+    }
+}
+
+pub fn frame(a: &App, bar: f32) -> Frame {
+    let c = crate::client(a.hwnd);
+    Frame::new(c.right as f32 / a.scale, c.bottom as f32 / a.scale, bar)
+}
+
+/// Reconstruit la page affichée, par exemple après une suppression ou un changement de filtre.
+pub fn refresh(keep_scroll: bool) {
+    with(|a| {
+        let url = a.current().map(|t| t.url.clone()).unwrap_or_default();
+        a.page = is_native(&url).then(|| {
+            let q = crate::text_of(a.search);
+            let scroll = a.page.as_ref().filter(|_| keep_scroll).map_or(0.0, |p| p.scroll);
+            sh(|s| Page::new(s, &url, &q, scroll))
+        });
+        scroll_by(a, 0.0);
+    });
+    redraw();
+}
+
+pub fn scroll_by(a: &mut App, dy: f32) {
+    let f = frame(a, a.layout().bar);
+    if let Some(p) = &mut a.page {
+        p.scroll = (p.scroll + dy).clamp(0.0, f.max_scroll(p));
+    }
+}
+
+pub fn row_url(i: usize) -> Option<String> {
+    with(|a| match a.page.as_ref()?.rows.get(i)? {
+        Row::Item { url, .. } => Some(url.clone()),
+        Row::Day(_) => None,
+    })
+    .flatten()
+}
+
+pub fn delete_row(i: usize) {
+    let Some(url) = row_url(i) else { return };
+    let history = with(|a| a.page.as_ref().is_some_and(|p| p.history)) == Some(true);
+    sh(|s| {
+        if history {
+            s.history.remove(&url);
+        } else {
+            s.favs.retain(|f| f.url != url);
+            s.favs_changed();
+        }
+    });
+    refresh(true);
+    everywhere(crate::layout);
+}
+
+pub fn clear_history() {
+    let ok = unsafe {
+        MessageBoxW(
+            Some(cur()),
+            w!("Effacer tout l'historique d'Optimium ?\n\nCette action est définitive. Les favoris et les connexions aux sites sont conservés."),
+            w!("Optimium"),
+            MB_OKCANCEL | MB_ICONWARNING | MB_DEFBUTTON2,
+        )
+    };
+    if ok == IDOK {
+        sh(|s| {
+            s.history.clear();
+            s.closed.clear();
+        });
+        if let Some(w) = windows().into_iter().find_map(|h| at(h, || with(|a| a.tabs.iter().find_map(Tab::web))).flatten()) {
+            crate::web::clear_history(&w);
+        }
+        refresh(false);
+    }
+}
+
+// ---------------------------------------------------------------- suggestions
+
+const ROW: f32 = 38.0;
+
+/// Recalcule les suggestions à partir du texte saisi, et complète le nom du site.
+pub fn typing() {
+    let Some((edit, before)) = with(|a| (a.edit, std::mem::take(&mut a.typed))) else { return };
+    let text = crate::text_of(edit);
+    let sel = unsafe { SendMessageW(edit, EM_GETSEL, None, None).0 as usize };
+    let (start, end) = (sel & 0xFFFF, sel >> 16 & 0xFFFF);
+    let len = text.encode_utf16().count();
+    let list = sh(|s| store::suggest(&text, &s.history, &s.favs, 6));
+    // On ne complète pas quand l'utilisateur efface ou corrige au milieu du texte.
+    let adding = text.chars().count() > before.chars().count() && start == end && end == len;
+    let done = if adding { store::complete(&text, &list) } else { None };
+    if let Some((full, _)) = &done {
+        unsafe {
+            let _ = SetWindowTextW(edit, &HSTRING::from(full.as_str()));
+            SendMessageW(edit, EM_SETSEL, Some(WPARAM(len)), Some(LPARAM(-1)));
+        }
+    }
+    with(|a| {
+        a.typed = text;
+        a.completion = done;
+        a.picked = None;
+        a.sugg = list;
+    });
+    show();
+}
+
+fn show() {
+    let Some((list, n, f, s, dark)) = with(|a| {
+        let f = a.layout().field();
+        (a.list, a.sugg.len(), f, a.scale, a.palette.base == DARK.base)
+    }) else {
+        return;
+    };
+    if n == 0 {
+        return hide();
+    }
+    unsafe {
+        let mut h = list;
+        if h.is_invalid() {
+            let style = WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW;
+            let Ok(new) =
+                CreateWindowExW(style, w!("OptimiumListe"), None, WS_POPUP, 0, 0, 1, 1, Some(cur()), None, None, None)
+            else {
+                return;
+            };
+            h = new;
+            let round = DWMWCP_ROUND;
+            let _ = DwmSetWindowAttribute(h, DWMWA_WINDOW_CORNER_PREFERENCE, &round as *const _ as _, 4);
+            with(|a| a.list = h);
+        }
+        let dark = BOOL::from(dark);
+        let _ = DwmSetWindowAttribute(h, DWMWA_USE_IMMERSIVE_DARK_MODE, &dark as *const _ as _, 4);
+        let px = |v: f32| (v * s).round() as i32;
+        let mut p = POINT { x: px(f.left), y: px(f.bottom + 4.0) };
+        let _ = ClientToScreen(cur(), &mut p);
+        let (w, t) = (px(f.right - f.left), px(n as f32 * ROW + 8.0));
+        let _ = SetWindowPos(h, Some(HWND_TOP), p.x, p.y, w, t, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        let _ = InvalidateRect(Some(h), None, false);
+    }
+}
+
+pub fn hide() {
+    if let Some(h) = with(|a| {
+        a.sugg.clear();
+        a.picked = None;
+        a.completion = None;
+        a.list
+    })
+    .filter(|h| !h.is_invalid())
+    {
+        unsafe {
+            let _ = ShowWindow(h, SW_HIDE);
+        }
+    }
+}
+
+pub fn move_pick(d: i32) {
+    let r = with(|a| {
+        let n = a.sugg.len() as i32;
+        if n == 0 {
+            return None;
+        }
+        // Une position de plus que les suggestions : le texte tapé lui-même.
+        let i = (a.picked.map_or(-1, |p| p as i32) + 1 + d).rem_euclid(n + 1) - 1;
+        a.picked = (i >= 0).then_some(i as usize);
+        a.completion = None;
+        Some((a.edit, a.picked.map_or(a.typed.clone(), |p| a.sugg[p].url.clone()), a.list))
+    });
+    if let Some(Some((edit, text, list))) = r {
+        unsafe {
+            let _ = SetWindowTextW(edit, &HSTRING::from(text));
+            SendMessageW(edit, EM_SETSEL, Some(WPARAM(0x7FFF)), Some(LPARAM(0x7FFF)));
+            let _ = InvalidateRect(Some(list), None, false);
+        }
+    }
+}
+
+pub extern "system" fn listproc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
+    let row = || {
+        let s = with(|a| a.scale).unwrap_or(1.0);
+        ((lp.0 >> 16 & 0xFFFF) as i16 as f32 / s - 4.0) / ROW
+    };
+    unsafe {
+        let owner = GetWindow(h, GW_OWNER).unwrap_or_default();
+        at(owner, || match msg {
+            WM_MOUSEACTIVATE => LRESULT(MA_NOACTIVATE as isize),
+            WM_ERASEBKGND => LRESULT(1),
+            WM_MOUSEMOVE => {
+                let i = row().max(0.0) as usize;
+                if with(|a| i < a.sugg.len() && a.picked.replace(i) != Some(i)) == Some(true) {
+                    let _ = InvalidateRect(Some(h), None, false);
+                }
+                LRESULT(0)
+            }
+            WM_LBUTTONUP => {
+                post(Action::SuggestPick(row().max(0.0) as usize));
+                LRESULT(0)
+            }
+            WM_PAINT => {
+                let mut ps = PAINTSTRUCT::default();
+                let dc = BeginPaint(h, &mut ps);
+                let rc = crate::client(h);
+                with(|a| sh(|s| s.painter.paint_list(a, s, dc, rc, ROW)));
+                let _ = EndPaint(h, &ps);
+                LRESULT(0)
+            }
+            _ => DefWindowProcW(h, msg, wp, lp),
+        })
+    }
+}

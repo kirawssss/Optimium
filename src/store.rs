@@ -1,0 +1,390 @@
+//! Historique, favoris et session, dans de simples fichiers texte de `donnees`.
+use crate::config::host;
+use serde_json::{Value, json};
+use std::{
+    io::Write,
+    path::{Path, PathBuf},
+    time::SystemTime,
+};
+use windows::Win32::{Foundation::SYSTEMTIME, System::Time::*};
+
+const MAX_ENTRIES: usize = 20_000;
+
+pub fn now() -> u64 {
+    SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map_or(0, |d| d.as_secs())
+}
+
+/// Écrit à côté puis remplace : une coupure ne laisse jamais un fichier à moitié écrit.
+fn replace(path: &Path, text: &str) -> bool {
+    let tmp = path.with_extension("tmp");
+    std::fs::write(&tmp, text).is_ok() && std::fs::rename(&tmp, path).is_ok()
+}
+
+/// Minuscules sans accents, pour chercher « ete » et trouver « Été ».
+pub fn fold(s: &str) -> String {
+    s.chars()
+        .flat_map(char::to_lowercase)
+        .map(|c| match c {
+            'à' | 'â' | 'ä' | 'á' | 'ã' => 'a',
+            'é' | 'è' | 'ê' | 'ë' => 'e',
+            'î' | 'ï' | 'í' => 'i',
+            'ô' | 'ö' | 'ó' | 'õ' => 'o',
+            'ù' | 'û' | 'ü' | 'ú' => 'u',
+            'ç' => 'c',
+            'ñ' => 'n',
+            c => c,
+        })
+        .collect()
+}
+
+pub fn bare_host(url: &str) -> &str {
+    let h = host(url);
+    h.strip_prefix("www.").unwrap_or(h)
+}
+
+// ---------------------------------------------------------------- historique
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Entry {
+    pub url: String,
+    pub title: String,
+    pub visits: u32,
+    pub last: u64,
+}
+
+/// Une entrée par adresse, de la plus ancienne visite à la plus récente.
+/// Le fichier s'allonge ligne par ligne ; les doublons sont nettoyés au chargement.
+#[derive(Default)]
+pub struct History {
+    path: PathBuf,
+    pub items: Vec<Entry>,
+}
+
+impl History {
+    pub fn load(path: PathBuf) -> Self {
+        let text = std::fs::read(&path).map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default();
+        let mut seen = std::collections::HashSet::new();
+        let mut lines = 0;
+        let mut items = vec![];
+        for l in text.lines().rev() {
+            lines += 1;
+            let mut p = l.splitn(4, '\t');
+            let (Some(Ok(last)), Some(Ok(visits)), Some(url)) =
+                (p.next().map(str::parse), p.next().map(str::parse), p.next())
+            else {
+                continue;
+            };
+            if items.len() < MAX_ENTRIES && seen.insert(url) {
+                items.push(Entry { url: url.into(), title: p.next().unwrap_or("").into(), visits, last });
+            }
+        }
+        items.reverse();
+        items.sort_by_key(|e| e.last);
+        let h = Self { path, items };
+        if lines > h.items.len() + h.items.len() / 2 + 200 {
+            h.rewrite();
+        }
+        h
+    }
+
+    fn line(e: &Entry) -> String {
+        format!("{}\t{}\t{}\t{}\n", e.last, e.visits, e.url, e.title)
+    }
+
+    fn rewrite(&self) {
+        replace(&self.path, &self.items.iter().map(Self::line).collect::<String>());
+    }
+
+    /// `new` : vraie visite ; sinon, simple mise à jour du titre.
+    pub fn visit(&mut self, url: &str, title: &str, new: bool) {
+        let web = url.starts_with("http://") || url.starts_with("https://");
+        // Une adresse qui contient un mot de passe ne doit pas être écrite sur le disque.
+        let secret = url.split('/').nth(2).is_some_and(|a| a.contains('@'));
+        if !web || secret || url.len() > 2000 || url.contains(['\t', '\n']) {
+            return;
+        }
+        let title: String = title.chars().map(|c| if c.is_control() { ' ' } else { c }).take(300).collect();
+        let old = self.items.iter().rposition(|e| e.url == url).map(|i| self.items.remove(i));
+        if old.as_ref().is_some_and(|o| !new && o.title == title) {
+            self.items.extend(old);
+            return;
+        }
+        let (visits, before) = old.map_or((0, String::new()), |o| (o.visits, o.title));
+        let e = Entry {
+            url: url.into(),
+            title: if title.is_empty() { before } else { title },
+            visits: visits + (new || visits == 0) as u32,
+            last: now(),
+        };
+        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&self.path) {
+            let _ = f.write_all(Self::line(&e).as_bytes());
+        }
+        self.items.push(e);
+    }
+
+    pub fn remove(&mut self, url: &str) {
+        self.items.retain(|e| e.url != url);
+        self.rewrite();
+    }
+
+    pub fn clear(&mut self) {
+        self.items.clear();
+        let _ = std::fs::remove_file(&self.path);
+    }
+}
+
+// ---------------------------------------------------------------- suggestions
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Suggestion {
+    pub url: String,
+    pub title: String,
+    pub fav: bool,
+}
+
+pub fn matches(words: &[String], url: &str, title: &str) -> bool {
+    let t = fold(&format!("{url} {title}"));
+    words.iter().all(|w| t.contains(w.as_str()))
+}
+
+pub fn words(q: &str) -> Vec<String> {
+    fold(q).split_whitespace().map(str::to_string).collect()
+}
+
+pub fn suggest(q: &str, h: &History, favs: &[Fav], max: usize) -> Vec<Suggestion> {
+    let w = words(q);
+    if w.is_empty() {
+        return vec![];
+    }
+    let t = now();
+    let mut all: Vec<(f64, Suggestion)> = vec![];
+    let mut add = |url: &str, title: &str, visits: u32, last: u64, fav: bool| {
+        if !matches(&w, url, title) {
+            return;
+        }
+        let days = t.saturating_sub(last) as f64 / 86400.0;
+        let mut s = (1.0 + visits as f64).ln() / (1.0 + days / 14.0) + if fav { 1.5 } else { 0.0 };
+        if bare_host(url).starts_with(&w[0]) {
+            s += 6.0;
+            // À site égal, l'accueil passe avant une page profonde.
+            if url.splitn(4, '/').nth(3).is_none_or(str::is_empty) {
+                s += 2.0;
+            }
+        } else if fold(title).split(|c: char| !c.is_alphanumeric()).any(|x| x.starts_with(&w[0])) {
+            s += 2.0;
+        }
+        all.push((s, Suggestion { url: url.into(), title: title.into(), fav }));
+    };
+    for f in favs {
+        let e = h.items.iter().rfind(|e| e.url == f.url);
+        add(&f.url, &f.title, e.map_or(0, |e| e.visits), e.map_or(0, |e| e.last), true);
+    }
+    for e in h.items.iter().rev().filter(|e| !favs.iter().any(|f| f.url == e.url)) {
+        add(&e.url, &e.title, e.visits, e.last, false);
+    }
+    all.sort_by(|a, b| b.0.total_cmp(&a.0));
+    all.into_iter().take(max).map(|x| x.1).collect()
+}
+
+/// Complète « you » en « youtube.com » : renvoie (texte affiché, adresse à ouvrir).
+pub fn complete(typed: &str, list: &[Suggestion]) -> Option<(String, String)> {
+    if typed.is_empty() || typed.contains(['/', ' ', ':']) {
+        return None;
+    }
+    let low = typed.to_lowercase();
+    let s = list.iter().find(|s| bare_host(&s.url).starts_with(&low))?;
+    let h = bare_host(&s.url);
+    let scheme = s.url.split("://").next()?;
+    let origin = format!("{scheme}://{}/", s.url.split('/').nth(2)?);
+    Some((format!("{typed}{}", &h[low.len()..]), origin))
+}
+
+// ---------------------------------------------------------------- favoris
+
+#[derive(Clone, Debug, PartialEq, Default)]
+pub struct Fav {
+    pub url: String,
+    pub title: String,
+    /// Largeur du texte dans la barre, calculée une seule fois.
+    pub width: f32,
+}
+
+pub fn load_favs(path: &Path) -> Vec<Fav> {
+    let v: Value = std::fs::read_to_string(path).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+    v.as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|f| {
+            let url = f["url"].as_str()?.to_string();
+            Some(Fav { title: f["titre"].as_str().unwrap_or(&url).into(), url, width: 0.0 })
+        })
+        .collect()
+}
+
+pub fn save_favs(path: &Path, favs: &[Fav]) {
+    let v: Vec<Value> = favs.iter().map(|f| json!({"titre": f.title, "url": f.url})).collect();
+    replace(path, &serde_json::to_string_pretty(&v).unwrap_or_default());
+}
+
+// ---------------------------------------------------------------- session
+
+#[derive(Clone, Debug, PartialEq, Default)]
+pub struct WinState {
+    pub tabs: Vec<(String, String)>,
+    pub active: usize,
+    /// Gauche, haut, droite, bas, en coordonnées d'écran.
+    pub place: [i32; 4],
+    pub maximized: bool,
+}
+
+pub fn load_session(path: &Path) -> (Vec<WinState>, bool) {
+    let v: Value = std::fs::read_to_string(path).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+    let wins = v["fenetres"].as_array().into_iter().flatten().map(|w| {
+        let p: Vec<i32> = w["place"].as_array().into_iter().flatten().filter_map(|n| n.as_i64().map(|n| n as i32)).collect();
+        let tabs = w["onglets"].as_array().into_iter().flatten();
+        WinState {
+            tabs: tabs
+                .filter_map(|t| Some((t["url"].as_str()?.to_string(), t["titre"].as_str().unwrap_or("").to_string())))
+                .collect(),
+            active: w["actif"].as_u64().unwrap_or(0) as usize,
+            place: p.try_into().unwrap_or_default(),
+            maximized: w["agrandie"].as_bool().unwrap_or(false),
+        }
+    });
+    (wins.collect(), v["barre_favoris"].as_bool().unwrap_or(true))
+}
+
+pub fn save_session(path: &Path, wins: &[WinState], bar: bool) -> bool {
+    let w: Vec<Value> = wins
+        .iter()
+        .map(|w| {
+            let t: Vec<Value> = w.tabs.iter().map(|(u, t)| json!({"url": u, "titre": t})).collect();
+            json!({"onglets": t, "actif": w.active, "place": w.place, "agrandie": w.maximized})
+        })
+        .collect();
+    replace(path, &json!({"fenetres": w, "barre_favoris": bar}).to_string())
+}
+
+// ---------------------------------------------------------------- dates
+
+fn local(secs: u64) -> SYSTEMTIME {
+    let t = (secs + 11_644_473_600) * 10_000_000;
+    let ft = windows::Win32::Foundation::FILETIME { dwLowDateTime: t as u32, dwHighDateTime: (t >> 32) as u32 };
+    let (mut utc, mut loc) = (SYSTEMTIME::default(), SYSTEMTIME::default());
+    unsafe {
+        let _ = FileTimeToSystemTime(&ft, &mut utc);
+        let _ = SystemTimeToTzSpecificLocalTime(None, &utc, &mut loc);
+    }
+    loc
+}
+
+pub fn clock(secs: u64) -> String {
+    let t = local(secs);
+    format!("{:02}:{:02}", t.wHour, t.wMinute)
+}
+
+pub fn day(secs: u64, now: u64) -> String {
+    const DAYS: [&str; 7] = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
+    const MONTHS: [&str; 12] = [
+        "janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre",
+        "décembre",
+    ];
+    let t = local(secs);
+    let same = |o: u64| {
+        let o = local(o);
+        (o.wYear, o.wMonth, o.wDay) == (t.wYear, t.wMonth, t.wDay)
+    };
+    if same(now) {
+        return "Aujourd'hui".into();
+    }
+    if same(now.saturating_sub(86400)) {
+        return "Hier".into();
+    }
+    let n = if t.wDay == 1 { "1er".into() } else { t.wDay.to_string() };
+    let month = MONTHS[(t.wMonth as usize).clamp(1, 12) - 1];
+    let year = if t.wYear == local(now).wYear { String::new() } else { format!(" {}", t.wYear) };
+    format!("{} {n} {month}{year}", DAYS[t.wDayOfWeek as usize % 7])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn file(n: &str) -> PathBuf {
+        let p = std::env::temp_dir().join(format!("optimium-{}-{n}", std::process::id()));
+        let _ = std::fs::remove_file(&p);
+        p
+    }
+
+    #[test]
+    fn historique_relu() {
+        let p = file("h");
+        let mut h = History::load(p.clone());
+        h.visit("https://a.fr/", "A\tb", true);
+        h.visit("https://b.fr/", "", true);
+        h.visit("https://b.fr/", "B", false);
+        h.visit("https://a.fr/", "A2", true);
+        h.visit("about:blank", "x", true);
+        h.visit("https://moi:mdp@c.fr/", "x", true);
+        let r = History::load(p.clone());
+        assert_eq!(r.items, h.items);
+        let a = r.items.iter().find(|e| e.url == "https://a.fr/").unwrap();
+        assert_eq!((r.items.len(), a.visits, a.title.as_str()), (2, 2, "A2"));
+        h.remove("https://a.fr/");
+        assert_eq!(History::load(p.clone()).items.len(), 1);
+        h.clear();
+        assert!(!p.exists());
+    }
+
+    #[test]
+    fn historique_abime() {
+        let p = file("x");
+        std::fs::write(&p, b"n'importe quoi\n12\t3\thttps://a.fr/\tOk\n12\t\xff\n").unwrap();
+        assert_eq!(History::load(p.clone()).items.len(), 1);
+        std::fs::remove_file(p).unwrap();
+    }
+
+    #[test]
+    fn suggestions() {
+        let e = |u: &str, t: &str, v| Entry { url: u.into(), title: t.into(), visits: v, last: now() };
+        let h = History {
+            path: PathBuf::new(),
+            items: vec![
+                e("https://www.youtube.com/watch?v=1", "Vidéo d'été", 9),
+                e("https://www.youtube.com/", "YouTube", 2),
+                e("https://autre.fr/you", "Rien", 30),
+            ],
+        };
+        let favs = [Fav { url: "https://autre.fr/fav".into(), title: "Mon été".into(), width: 0.0 }];
+        let s = suggest("you", &h, &favs, 6);
+        assert_eq!(s[0].url, "https://www.youtube.com/");
+        assert_eq!(complete("You", &s), Some(("Youtube.com".into(), "https://www.youtube.com/".into())));
+        assert_eq!(complete("you tube", &s), None);
+        assert_eq!(suggest("ete", &h, &favs, 6).len(), 2);
+        assert!(suggest("  ", &h, &favs, 6).is_empty());
+    }
+
+    #[test]
+    fn session_relue() {
+        let p = file("s");
+        let w = vec![WinState {
+            tabs: vec![("https://a.fr/".into(), "A \"b\"".into()), (String::new(), String::new())],
+            active: 1,
+            place: [-1080, 0, 0, 900],
+            maximized: true,
+        }];
+        assert!(save_session(&p, &w, false));
+        assert_eq!(load_session(&p), (w, false));
+        std::fs::write(&p, "{").unwrap();
+        assert_eq!(load_session(&p), (vec![], true));
+        std::fs::remove_file(p).unwrap();
+    }
+
+    #[test]
+    fn jours() {
+        let n = now();
+        assert_eq!((day(n, n), day(n - 86400, n)), ("Aujourd'hui".into(), "Hier".into()));
+        // 15 mars 2024 à midi UTC : un vendredi partout sauf aux antipodes.
+        assert_eq!(day(1710504000, 1710504000 + 400 * 86400), "Vendredi 15 mars 2024");
+    }
+}
