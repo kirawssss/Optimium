@@ -5,11 +5,12 @@
 use crate::{
     client, config,
     intro::Intro,
-    lang::{T, keys, t},
+    lang::{T, t},
     panel, stage,
     stage::{Ease, Sprite, Stage, rgb, v2},
     state::*,
     store, tabs,
+    touches::{self, Cmd, Item},
     ui::*,
     web,
 };
@@ -177,6 +178,9 @@ pub struct Futur {
     size: (i32, i32),
     view: f32,
     sel: (u32, u32),
+    /// Ce que le clavier désigne, et où était la souris à ce moment.
+    mark: Option<Hit>,
+    still: (i32, i32),
     tints: HashMap<String, Option<u32>>,
     /// Page qui reçoit la souris tant qu'un bouton est tenu.
     held: Option<u32>,
@@ -346,6 +350,8 @@ impl Futur {
                 size: (0, 0),
                 view: 0.0,
                 sel: (0, 0),
+                mark: None,
+                still: (0, 0),
                 tints: HashMap::new(),
                 held: None,
                 down: None,
@@ -431,7 +437,7 @@ fn shown(f: &Futur, a: &App) -> Vec<u32> {
     v
 }
 /// Page regardée juste avant celle-ci.
-fn previous(a: &App) -> Option<u32> {
+pub fn previous(a: &App) -> Option<u32> {
     a.tabs.iter().filter(|t| t.id != a.active && !t.url.is_empty()).max_by_key(|t| t.last_used).map(|t| t.id)
 }
 
@@ -439,6 +445,18 @@ impl Futur {
     /// Laisse un élément s'effacer avant de le retirer de la scène.
     pub fn leave(&mut self, v: ContainerVisual) {
         self.veil = Some((v, Instant::now()));
+    }
+    /// Désigne un élément au clavier, ou plus rien. Il prend l'aspect du survol.
+    fn point(&mut self, a: &mut App, h: Option<Hit>) {
+        if h.is_some() || self.mark.is_some() {
+            a.hover = h.unwrap_or(Hit::None);
+        }
+        self.mark = h;
+        let mut p = POINT::default();
+        unsafe {
+            let _ = GetCursorPos(&mut p);
+        }
+        self.still = (p.x, p.y);
     }
     fn is_space(&self, a: &App) -> bool {
         self.space || blank(a)
@@ -455,28 +473,12 @@ impl Futur {
     fn pill_up(&self, a: &App) -> bool {
         self.bar_up(a) || self.flash || self.over || self.pull.is_some() || self.coach.is_some()
     }
-    fn acts(&self, a: &App, s: &Shared) -> Vec<(Act, &'static str, T, String)> {
-        let page = a.tabs.get(a.active_index()).is_some_and(|t| t.shows_page() && t.ctrl.is_some());
-        let mut v = vec![];
-        if s.updated {
-            v.push((Act::Update, "\u{E777}", T::Update, String::new()));
-        }
-        if !self.is_space(a) {
-            v.push((Act::Space, "\u{F0E2}", T::AllPages, keys(false, 'T')));
-        }
-        if page && !self.is_space(a) {
-            v.push((Act::Find, "\u{E721}", T::Find, keys(false, 'F')));
-            v.push((Act::Print, "\u{E749}", T::Print, keys(false, 'P')));
-        }
-        v.push((Act::Favorites, "\u{E734}", T::Favorites, keys(true, 'O')));
-        v.push((Act::History, "\u{E81C}", T::History, keys(false, 'H')));
-        v.push((Act::Downloads, "\u{E896}", T::Downloads, keys(false, 'J')));
-        v.push((Act::Private, "\u{E727}", T::PrivateWindow, keys(true, 'N')));
-        v.push((Act::Window, "\u{E78B}", T::NewWindow, keys(false, 'N')));
-        v.push((Act::Reopen, "\u{E7A7}", T::Reopen, keys(true, 'T')));
-        v.push((Act::Settings, "\u{E713}", T::Settings, String::new()));
-        v.push((Act::Quit, "\u{E7E8}", T::Quit, String::new()));
-        v
+    /// Commandes de la capsule ; les plus rares se trouvent en tapant leur nom.
+    fn acts(&self, a: &App, s: &Shared) -> Vec<Item> {
+        let space = self.is_space(a);
+        let rare = |c: Cmd| matches!(c, Cmd::Mute | Cmd::Extensions | Cmd::Clear | Cmd::Shortcuts);
+        let page = |c: Cmd| matches!(c, Cmd::Space | Cmd::Find | Cmd::Print | Cmd::Side);
+        touches::all(a, s).into_iter().filter(|i| !rare(i.cmd) && !(space && page(i.cmd))).collect()
     }
     fn body_rows(&self, a: &App, s: &Shared) -> (usize, usize) {
         if !a.sugg.is_empty() {
@@ -1084,7 +1086,7 @@ impl Futur {
         let (_, n) = self.body_rows(a, s);
         let rows: Vec<String> = a.sugg.iter().map(|g| format!("{}{}{:?}{}", g.url, g.title, g.tab, g.fav)).collect();
         let key = format!(
-            "{text}|{:?}|{}|{:?}|{:?}|{rows:?}|{n}{}|{pw}x{ph}|{:x}{accent:x}|{}", self.sel, self.view, a.hover, a.picked, self.more, p.base,
+            "{text}|{:?}|{}|{:?}|{:?}|{rows:?}|{n}{}|{pw}x{ph}|{:x}{accent:x}|{}", self.sel, self.view, a.hover, a.lit(), self.more, p.base,
             s.icons.len() + s.updated as usize,
         );
         let (view, sel, zones, more) = (self.view, self.sel, &self.zones, self.more);
@@ -1101,8 +1103,15 @@ impl Futur {
                 match h {
                     Hit::Sugg(i) => {
                         let Some(g) = a.sugg.get(*i) else { continue };
-                        if a.picked == Some(*i) || a.hover == *h {
+                        if a.lit() == Some(*i) || a.hover == *h {
                             q.fill(r, 14.0, p.hover);
+                        }
+                        if let Some((_, glyph)) = g.cmd {
+                            let kw = if g.url.is_empty() { 0.0 } else { q.width(&g.url) + 8.0 };
+                            q.write(glyph, &q.icon, rect(r.left + 4.0, r.top, r.left + 36.0, r.bottom), accent, 1.0);
+                            q.write(&g.title, &q.text, rect(r.left + 44.0, r.top, r.right - kw - 20.0, r.bottom), p.text, 1.0);
+                            q.write(&g.url, &q.text, rect(r.right - kw - 8.0, r.top, r.right, r.bottom), p.dim, 0.8);
+                            continue;
                         }
                         q.site(s, &g.url, r.left + 12.0, r.top + 14.0, p.dim);
                         let mid = r.left + 44.0 + (r.right - r.left - 60.0) * 0.56;
@@ -1118,7 +1127,7 @@ impl Futur {
                         }
                     }
                     Hit::Act(i) => {
-                        let Some((_, g, name, key)) = acts.get(*i) else { continue };
+                        let Some(Item { glyph: g, name, keys: key, .. }) = acts.get(*i) else { continue };
                         if a.hover == *h {
                             q.fill(r, 14.0, p.hover);
                         }
@@ -1271,37 +1280,141 @@ impl App {
 // ---------------------------------------------------------------- actions de la capsule
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-enum Act {
-    Update,
-    Space,
-    Find,
-    Print,
-    Favorites,
-    History,
-    Downloads,
-    Private,
-    Window,
-    Reopen,
-    Settings,
-    Quit,
+pub enum Dir {
+    Next,
+    Back,
+    Up,
+    Down,
+    Left,
+    Right,
 }
 
-fn act(k: Act) {
-    close_field();
-    post(match k {
-        Act::Update => Action::Restart,
-        Act::Space => Action::New(None),
-        Act::Find => Action::Find,
-        Act::Print => Action::Print,
-        Act::Favorites => Action::Open(FAVORITES.into()),
-        Act::History => Action::Open(HISTORY.into()),
-        Act::Downloads => Action::Downloads,
-        Act::Private => Action::Private,
-        Act::Window => Action::NewWindow,
-        Act::Reopen => Action::Reopen,
-        Act::Settings => Action::Open(SETTINGS.into()),
-        Act::Quit => Action::Quit,
+/// Élément voisin dans une direction. `None` : le champ lui-même, avant le premier et après le dernier.
+fn neighbour(list: &[D2D_RECT_F], now: Option<usize>, first: usize, d: Dir) -> Option<usize> {
+    let n = list.len();
+    let Some(i) = now else { return if matches!(d, Dir::Back | Dir::Up) { n.checked_sub(1) } else { (n > 0).then_some(first) } };
+    let mid = |r: &D2D_RECT_F| ((r.left + r.right) / 2.0, (r.top + r.bottom) / 2.0);
+    let (x, y) = mid(&list[i]);
+    let row = |down: bool| {
+        let far = list.iter().enumerate().filter_map(|(j, r)| {
+            let (a, b) = mid(r);
+            let dy = if down { b - y } else { y - b };
+            (dy > 8.0).then_some((j, dy, (a - x).abs()))
+        });
+        // La rangée la plus proche d'abord, puis l'élément le plus en face.
+        far.min_by(|a, b| a.1.round().total_cmp(&b.1.round()).then(a.2.total_cmp(&b.2))).map(|x| x.0)
+    };
+    match d {
+        Dir::Next => (i + 1 < n).then_some(i + 1),
+        Dir::Back => i.checked_sub(1),
+        Dir::Left => Some(i.saturating_sub(1)),
+        Dir::Right => Some((i + 1).min(n - 1)),
+        Dir::Down => row(true).or(Some(i)),
+        Dir::Up => row(false),
+    }
+}
+
+/// Parcourt au clavier les commandes ou les pages ouvertes ; faux s'il n'y a rien à parcourir.
+pub fn walk(d: Dir) -> bool {
+    let r = scene(|f, a| {
+        if !a.sugg.is_empty() || matches!(d, Dir::Left | Dir::Right) && f.mark.is_none() {
+            return None;
+        }
+        let acts = sh(|s| f.body_rows(a, s)).1 > 0;
+        let space = f.is_space(a);
+        let mut list: Vec<(Hit, D2D_RECT_F)> = vec![];
+        if !acts && space {
+            list.extend(f.cells.iter().filter_map(|(id, r)| Some((Hit::Tab(a.tabs.iter().position(|t| t.id == *id)?), *r))));
+        }
+        list.extend(f.zones.iter().filter(|z| matches!(z.0, Hit::Act(_)) && acts || matches!(z.0, Hit::Top(_)) && !acts));
+        if list.is_empty() {
+            return None;
+        }
+        // La page vue juste avant est à une touche.
+        let last = previous(a).and_then(|id| a.tabs.iter().position(|t| t.id == id)).map(Hit::Tab);
+        let first = list.iter().position(|x| Some(x.0) == last).unwrap_or(0);
+        let now = f.mark.and_then(|m| list.iter().position(|x| x.0 == m));
+        let rects: Vec<_> = list.iter().map(|x| x.1).collect();
+        let to = neighbour(&rects, now, first, d);
+        f.point(a, to.map(|i| list[i].0));
+        if let Some((Hit::Tab(_), r)) = to.map(|i| list[i]) {
+            let (_, h) = logical(a);
+            let (low, high) = (r.bottom + LABEL + 16.0 - h, r.top - FIELD - 36.0);
+            f.scroll += if low > 0.0 { low } else { high.min(0.0) };
+        } else if !acts {
+            f.scroll = 0.0;
+        }
+        Some(acts)
+    })
+    .flatten();
+    match r {
+        Some(true) => redraw(),
+        Some(false) => layout(180),
+        None => return false,
+    }
+    true
+}
+
+/// Entrée : ouvre ce que le clavier désigne.
+pub fn enter(new: bool) -> bool {
+    let Some(Some(h)) = scene(|f, a| f.mark.take().filter(|_| f.is_field(a))) else { return false };
+    match h {
+        Hit::Top(_) => crate::click(h, new),
+        _ => run_click(h, new),
+    }
+    true
+}
+/// Page désignée au clavier dans la vue d'ensemble.
+pub fn pointed() -> Option<u32> {
+    match mark()? {
+        Hit::Tab(i) => with(|a| a.tabs.get(i).map(|t| t.id)).flatten(),
+        _ => None,
+    }
+}
+pub fn mark() -> Option<Hit> {
+    scene(|f, a| f.mark.filter(|_| f.is_field(a))).flatten()
+}
+/// Après une fermeture, la page qui a pris la place est désignée à son tour.
+pub fn mark_again(m: Option<Hit>) {
+    let Some(Hit::Tab(i)) = m else { return };
+    scene(|f, a| {
+        let to = (0..=i.min(a.tabs.len().saturating_sub(1))).rev().find(|i| a.tabs.get(*i).is_some_and(|t| !t.url.is_empty()));
+        f.point(a, to.map(Hit::Tab));
     });
+    layout(180);
+}
+/// La saisie reprend : plus rien n'est désigné.
+pub fn unmark() {
+    if scene(|f, a| f.mark.is_some().then(|| f.point(a, None))).flatten().is_some() {
+        redraw();
+    }
+}
+
+/// Met la page précédente à côté de celle-ci, ou rend toute la place.
+pub fn side() {
+    let other = scene(|f, a| {
+        if f.split.take().is_some() || !a.tabs.iter().any(|t| t.id == a.active && t.shows_page()) {
+            return None;
+        }
+        let other = a.tabs.iter().filter(|t| t.id != a.active && t.shows_page()).max_by_key(|t| t.last_used)?.id;
+        (f.space, f.open) = (false, false);
+        f.split = Some(Split { left: a.active, right: other, ratio: 0.5 });
+        let c = a.tab(other).and_then(|t| t.ctrl.clone());
+        if let Some(card) = f.map.get_mut(&other) {
+            card.live = c.is_some();
+        }
+        Some((other, c))
+    });
+    if let Some(Some((_, Some(c)))) = &other {
+        unsafe {
+            let _ = c.SetIsVisible(true);
+        }
+    }
+    layout(MS);
+    if let Some(Some((o, _))) = other {
+        wake(o);
+    }
+    dirty();
 }
 
 /// Range la scène et met les moteurs web à leur place.
@@ -1406,6 +1519,7 @@ pub fn activated(new: Option<ICoreWebView2Controller>, page: bool) {
         f.over = false;
         f.space = false;
         f.scroll = 0.0;
+        f.point(a, None);
         f.split = f.split.filter(|s| s.left == id || s.right == id);
         if let Some(c) = f.map.get_mut(&id) {
             c.live = page && new.is_some();
@@ -1541,6 +1655,7 @@ pub fn close_field() {
     let was = scene(|f, a| {
         let was = f.open || f.more || !a.sugg.is_empty();
         (f.open, f.more) = (false, false);
+        f.point(a, None);
         was
     });
     with(|a| {
@@ -1573,7 +1688,7 @@ pub fn escape() {
     post(Action::LeaveAddress);
 }
 
-fn set_text(s: &str) {
+pub fn set_text(s: &str) {
     if let Some(e) = with(|a| a.edit) {
         unsafe {
             let _ = SetWindowTextW(e, &HSTRING::from(s));
@@ -1714,9 +1829,21 @@ fn hi(l: LPARAM) -> i32 {
 }
 
 fn hover(x: i32, y: i32) -> Hit {
+    let mut p = POINT::default();
+    unsafe {
+        let _ = GetCursorPos(&mut p);
+    }
+    // Une scène qui bouge sous une souris immobile ne change pas ce que le clavier désigne.
+    if let Some(Some(h)) = scene(|f, _| f.mark.filter(|_| f.still == (p.x, p.y))) {
+        return h;
+    }
     let r = scene(|f, a| {
+        f.mark = None;
         let h = hit(f, a, x as f32 / a.scale, y as f32 / a.scale);
         let old = std::mem::replace(&mut a.hover, h);
+        if old != h && matches!(h, Hit::Row(_) | Hit::RowDelete(_)) {
+            a.page.as_mut().map(|p| p.pick = None);
+        }
         // La capsule reste ouverte tant qu'on est dessus ou que son menu est affiché.
         let over = !f.is_field(a)
             && (matches!(h, Hit::Address | Hit::Back | Hit::Forward | Hit::Reload | Hit::Star | Hit::Ext(_) | Hit::Space | Hit::Lock | Hit::Zoom)
@@ -1775,8 +1902,8 @@ fn run_click(h: Hit, new: bool) {
         }
         Hit::Sugg(i) => post(Action::SuggestPick(i)),
         Hit::Act(i) => {
-            if let Some(Some(k)) = scene(|f, a| sh(|s| f.acts(a, s)).get(i).map(|x| x.0)) {
-                act(k);
+            if let Some(Some(k)) = scene(|f, a| sh(|s| f.acts(a, s)).get(i).map(|x| x.cmd)) {
+                touches::run(k);
             }
         }
         Hit::Top(i) => {
@@ -2312,6 +2439,20 @@ pub fn blink(on: bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn parcours_au_clavier() {
+        let at = |c: usize, r: usize| rect(c as f32 * 100.0, r as f32 * 80.0, c as f32 * 100.0 + 90.0, r as f32 * 80.0 + 70.0);
+        // Trois cartes, puis deux.
+        let l = [at(0, 0), at(1, 0), at(2, 0), at(0, 1), at(1, 1)];
+        let go = |i, d| neighbour(&l, i, 1, d);
+        assert_eq!((go(None, Dir::Next), go(None, Dir::Back)), (Some(1), Some(4)));
+        assert_eq!((go(Some(4), Dir::Next), go(Some(0), Dir::Back)), (None, None));
+        assert_eq!((go(Some(1), Dir::Down), go(Some(2), Dir::Down), go(Some(4), Dir::Down)), (Some(4), Some(4), Some(4)));
+        assert_eq!((go(Some(3), Dir::Up), go(Some(2), Dir::Up)), (Some(0), None));
+        assert_eq!((go(Some(0), Dir::Left), go(Some(4), Dir::Right)), (Some(0), Some(4)));
+        assert_eq!(neighbour(&[], None, 0, Dir::Next), None);
+    }
 
     #[test]
     fn grille_des_pages() {

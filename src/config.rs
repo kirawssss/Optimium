@@ -156,6 +156,13 @@ const BANGS: [(&str, &str); 10] = [
     ("!w", "https://%l.wikipedia.org/w/index.php?search=%s"),
 ];
 
+/// Un simple nom devient son adresse en .com.
+pub fn dot_com(name: &str) -> Option<String> {
+    let n = name.trim();
+    let plain = !n.is_empty() && n.chars().all(|c| c.is_alphanumeric() || c == '-');
+    plain.then(|| format!("https://www.{}.com/", n.to_lowercase()))
+}
+
 /// Transforme ce que l'utilisateur tape en adresse, ou en recherche.
 pub fn to_url(input: &str, search: &str) -> String {
     let t = input.trim();
@@ -220,6 +227,12 @@ fn encode(t: &str) -> String {
 mod tests {
     use super::*;
     const S: &str = "https://s/?q=%s";
+
+    #[test]
+    fn nom_en_point_com() {
+        assert_eq!(dot_com(" Wikipedia "), Some("https://www.wikipedia.com/".into()));
+        assert_eq!((dot_com("a b"), dot_com("a.fr"), dot_com("")), (None, None, None));
+    }
 
     #[test]
     fn reglage_modifie() {

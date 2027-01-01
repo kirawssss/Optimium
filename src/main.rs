@@ -19,6 +19,7 @@ mod stage;
 mod state;
 mod store;
 mod tabs;
+mod touches;
 mod ui;
 mod web;
 
@@ -31,6 +32,7 @@ use std::{
     time::{Duration, Instant},
 };
 use tabs::*;
+use touches::Cmd;
 use ui::{Hit, Painter, Palette};
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
 use windows::{
@@ -357,6 +359,10 @@ pub fn pick(list: &[String], now: Option<usize>) -> Option<usize> {
     let mut pt = POINT::default();
     unsafe {
         let _ = GetCursorPos(&mut pt);
+        if let Some((x, y)) = panel::pick_point() {
+            pt = POINT { x, y };
+            let _ = ClientToScreen(cur(), &mut pt);
+        }
     }
     choose_at(&items, now.map(|n| n + 1), pt, TPM_LEFTALIGN).checked_sub(1)
 }
@@ -403,7 +409,7 @@ fn menu() {
         item(6, bar, true, 'B'),
         line(),
         (7, t(T::ExtFolder).into()),
-        (8, t(T::Settings).into()),
+        item(8, T::Settings, false, ','),
         line(),
         (9, t(T::Quit).into()),
     ];
@@ -714,7 +720,7 @@ pub fn run(action: Action) {
             ensure_engine(id);
         }
         Action::Close(id) => close_tab(id),
-        Action::CloseActive => close_tab(active),
+        Action::CloseActive => close_tab(futur::pointed().unwrap_or(active)),
         Action::CloseWindow => unsafe {
             let _ = PostMessageW(Some(cur()), WM_CLOSE, WPARAM(0), LPARAM(0));
         },
@@ -814,17 +820,8 @@ pub fn run(action: Action) {
                 post(Action::New(Some(u)));
             }
         }
-        Action::Go(text) => {
-            let (done, tab) = with(|a| (a.completion.take(), a.picked.and_then(|p| a.sugg.get(p)?.tab))).unwrap_or_default();
-            if let Some(tab) = tab {
-                return show_tab(tab);
-            }
-            let done = done.filter(|c| c.0 == text);
-            panel::hide();
-            let active = target(active);
-            let url = done.map_or_else(|| sh(|s| config::to_url(&text, &s.config.search)), |c| c.1);
-            go(active, url);
-        }
+        Action::Go(text) => submit(active, text, false),
+        Action::GoNew(text) => submit(active, text, true),
         Action::Open(url) => {
             let id = with(|a| a.tabs.iter().find(|t| t.url == url).map(|t| t.id)).flatten();
             match id {
@@ -856,6 +853,7 @@ pub fn run(action: Action) {
                 futur::close_field();
             }
             if futur::in_space() {
+                futur::set_text("");
                 return focus_field();
             }
             show_address();
@@ -870,20 +868,43 @@ pub fn run(action: Action) {
         Action::Typing => {
             // Le moteur démarre dès la première lettre : il est prêt quand on valide.
             ensure_engine(active);
+            futur::unmark();
             panel::typing();
         }
         Action::Filter => panel::refresh(false),
         Action::SuggestMove(d) => panel::move_pick(d),
         Action::SuggestPick(i) => {
-            match with(|a| a.sugg.get(i).map(|s| (s.url.clone(), s.tab))).flatten() {
-                Some((_, Some(tab))) => show_tab(tab),
-                Some((u, None)) => {
+            let Some(Some(g)) = with(|a| a.sugg.get(i).cloned()) else { return };
+            match (g.cmd, g.tab) {
+                (Some((c, _)), _) => touches::run(c),
+                (_, Some(tab)) => show_tab(tab),
+                _ => {
                     panel::hide();
-                    go(target(active), u);
+                    go(target(active), g.url);
                 }
-                None => {}
             }
         }
+        Action::SuggestForget => panel::forget(),
+        Action::Recent if futur::on() => post(Action::New(None)),
+        Action::Recent => {
+            focus(with(|a| a.edit).unwrap_or_default());
+            panel::recent(1);
+        }
+        Action::RowMove(d) => panel::move_row(d),
+        Action::RowOpen(new) => {
+            if let Some(i) = panel::picked_row() {
+                click(Hit::Row(i), new);
+            }
+        }
+        Action::RowForget => {
+            if let Some(Some(i)) = with(|a| a.page.as_ref().filter(|p| !p.settings)?.pick) {
+                panel::delete_row(i);
+            }
+        }
+        Action::Do(c) => touches::act(c),
+        Action::ShowKeys(n) => touches::show(n),
+        Action::Swap => post(if with(|a| a.editing) == Some(true) { Action::LeaveAddress } else { Action::FocusAddress }),
+        Action::Shift(d) => shift_tab(d),
         Action::SuggestHide => panel::hide(),
         Action::ToggleFav => {
             let Some(Some((url, title))) =
@@ -1094,6 +1115,34 @@ fn restore_zoom(id: u32) {
 }
 
 /// Va à un onglet déjà ouvert ; le nouvel onglet vide d'où vient la demande n'a plus d'utilité.
+/// Ouvre ce qui est écrit ou choisi dans la barre : commande, page déjà ouverte, adresse ou recherche.
+fn submit(active: u32, text: String, new: bool) {
+    let (done, pick) = with(|a| {
+        // La souris peut survoler une ligne sans qu'on l'ait choisie : seul compte ce que montre la barre.
+        let pick = a.picked.and_then(|p| a.sugg.get(p)).filter(|g| g.shown() == text).cloned();
+        (a.completion.take(), pick)
+    })
+    .unwrap_or_default();
+    let (cmd, tab) = pick.as_ref().map_or((None, None), |g| (g.cmd, g.tab));
+    if let Some((c, _)) = cmd {
+        return touches::run(c);
+    }
+    if let (Some(tab), false) = (tab, new) {
+        return show_tab(tab);
+    }
+    let url = match (pick, done.filter(|c| c.0 == text)) {
+        (Some(g), _) => g.url,
+        (_, Some(c)) => c.1,
+        _ => sh(|s| config::to_url(&text, &s.config.search)),
+    };
+    panel::hide();
+    if new && with(|a| a.current().is_some_and(|t| !t.url.is_empty())) == Some(true) {
+        show_address();
+        return post(Action::New(Some(url)));
+    }
+    go(target(active), url);
+}
+
 fn show_tab(id: u32) {
     panel::hide();
     let empty = with(|a| (a.tabs.len() > 1).then(|| a.current().filter(|t| t.url.is_empty()).map(|t| t.id)).flatten());
@@ -1181,10 +1230,12 @@ fn ready(id: u32, ctrl: ICoreWebView2Controller) {
         // L'onglet a pu changer de fenêtre pendant la création de son moteur.
         let _ = ctrl.SetParentWindow(cur());
         web::scheme(&w, dark);
+        // L'autre page d'une paire se montre aussi, sans devenir la page active.
+        let shown = visible || with(|a| futur::held(a.fut.as_deref(), id)) == Some(true);
         if futur::on() {
-            futur::ready(id, visible);
+            futur::ready(id, shown);
         }
-        let _ = ctrl.SetIsVisible(visible);
+        let _ = ctrl.SetIsVisible(shown);
         if let Some((args, d)) = opener {
             let _ = args.SetNewWindow(&w);
             let _ = args.SetHandled(true);
@@ -1216,6 +1267,8 @@ pub fn shortcut(vk: u32) -> Option<Action> {
             'R' => Some(Action::Reload),
             '1'..='9' => Some(Action::Nth(vk as usize - 48)),
             'J' => Some(Action::Downloads),
+            'M' => Some(Action::Do(Cmd::Mute)),
+            _ if vk == VK_OEM_COMMA.0 as u32 => Some(Action::Do(Cmd::Settings)),
             '\t' => Some(Action::Step(1)),
             _ if vk == VK_NEXT.0 as u32 => Some(Action::Step(1)),
             _ if vk == VK_PRIOR.0 as u32 => Some(Action::Step(-1)),
@@ -1227,7 +1280,11 @@ pub fn shortcut(vk: u32) -> Option<Action> {
             'B' => Some(Action::ToggleBar),
             'N' => Some(Action::Private),
             'W' => Some(Action::CloseWindow),
+            'A' => Some(Action::Recent),
+            'D' if sh(|s| s.config.futur) == Some(true) => Some(Action::Do(Cmd::Side)),
             '\t' => Some(Action::Step(-1)),
+            _ if vk == VK_NEXT.0 as u32 => Some(Action::Shift(1)),
+            _ if vk == VK_PRIOR.0 as u32 => Some(Action::Shift(-1)),
             _ if vk == VK_DELETE.0 as u32 => Some(Action::ClearData),
             _ => None,
         },
@@ -1239,7 +1296,8 @@ pub fn shortcut(vk: u32) -> Option<Action> {
         },
         (false, false, false) if vk == VK_F5.0 as u32 => Some(Action::Reload),
         (false, false, false) if vk == VK_F11.0 as u32 => Some(Action::ToggleFullscreen),
-        (false, false, false) if vk == VK_F6.0 as u32 => Some(Action::FocusAddress),
+        (false, false, false) if vk == VK_F6.0 as u32 => Some(Action::Swap),
+        (false, false, false) if vk == VK_F1.0 as u32 => Some(Action::Do(Cmd::Shortcuts)),
         _ => None,
     }
 }
@@ -1305,6 +1363,10 @@ fn hit_at(x: i32, y: i32) -> Hit {
 }
 
 fn set_hover(h: Hit) {
+    // La souris reprend la main sur la ligne choisie au clavier.
+    if matches!(h, Hit::Row(_) | Hit::RowDelete(_)) && with(|a| a.hover != h) == Some(true) {
+        with(|a| a.page.as_mut().map(|p| p.pick = None));
+    }
     if with(|a| std::mem::replace(&mut a.hover, h) != h) == Some(true) {
         redraw();
     }
@@ -1725,6 +1787,7 @@ extern "system" fn editproc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM, id: usize
         let parent = GetParent(h).unwrap_or_default();
         at(parent, || {
             let address = id == 1;
+            let (ctrl, shift) = (GetKeyState(VK_CONTROL.0 as i32) < 0, GetKeyState(VK_SHIFT.0 as i32) < 0);
             let futur = futur::on();
             match msg {
                 // Le champ ne sert qu'au clavier : la souris va à la scène, qui dessine le texte.
@@ -1741,13 +1804,71 @@ extern "system" fn editproc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM, id: usize
                 _ => {}
             }
             match msg {
+                // Alt+Entrée : dans un nouvel onglet.
+                WM_SYSKEYDOWN if wp.0 == VK_RETURN.0 as usize => {
+                    let t = text_of(h);
+                    if !address {
+                        post(Action::RowOpen(true));
+                    } else if !(futur && futur::enter(true)) && !t.trim().is_empty() {
+                        post(Action::GoNew(t));
+                    }
+                    return LRESULT(0);
+                }
+                WM_SYSCHAR if wp.0 == 13 => return LRESULT(0),
                 WM_KEYDOWN => match VIRTUAL_KEY(wp.0 as u16) {
                     VK_RETURN if address => {
                         let t = text_of(h);
+                        if futur && futur::enter(ctrl) {
+                            return LRESULT(0);
+                        }
+                        // Ctrl+Entrée complète un simple nom : « wikipedia » devient www.wikipedia.com.
+                        let name = with(|a| if a.completion.is_some() { a.typed.clone() } else { t.clone() }).unwrap_or_default();
+                        let t = if ctrl { config::dot_com(&name).unwrap_or(t) } else { t };
                         if !t.trim().is_empty() {
                             SendMessageW(h, EM_SETMODIFY, Some(WPARAM(0)), None);
                             post(Action::Go(t));
                         }
+                        return LRESULT(0);
+                    }
+                    VK_RETURN => {
+                        post(Action::RowOpen(ctrl));
+                        return LRESULT(0);
+                    }
+                    k @ (VK_TAB | VK_DOWN | VK_UP | VK_LEFT | VK_RIGHT) if address => {
+                        let back = k == VK_UP || k == VK_TAB && shift;
+                        // Le mode futur a aussi ses commandes et ses pages à parcourir.
+                        let dir = match k {
+                            VK_LEFT => futur::Dir::Left,
+                            VK_RIGHT => futur::Dir::Right,
+                            VK_DOWN => futur::Dir::Down,
+                            VK_UP => futur::Dir::Up,
+                            _ if back => futur::Dir::Back,
+                            _ => futur::Dir::Next,
+                        };
+                        if futur && !ctrl && futur::walk(dir) {
+                            return LRESULT(0);
+                        }
+                        if !matches!(k, VK_LEFT | VK_RIGHT) {
+                            let d = if back { -1 } else { 1 };
+                            let typed = SendMessageW(h, EM_GETMODIFY, None, None).0 != 0 && !text_of(h).trim().is_empty();
+                            if with(|a| a.sugg.is_empty()) == Some(false) {
+                                post(Action::SuggestMove(d));
+                            } else if !futur && !typed {
+                                panel::recent(d);
+                            }
+                            return LRESULT(0);
+                        }
+                    }
+                    VK_DELETE if address && futur && futur::pointed().is_some() => {
+                        post(Action::CloseActive);
+                        return LRESULT(0);
+                    }
+                    VK_DELETE if address && shift && with(|a| a.picked.is_some()) == Some(true) => {
+                        post(Action::SuggestForget);
+                        return LRESULT(0);
+                    }
+                    VK_DELETE if !address && with(|a| a.page.as_ref().is_some_and(|p| p.pick.is_some())) == Some(true) => {
+                        post(Action::RowForget);
                         return LRESULT(0);
                     }
                     VK_ESCAPE if address => {
@@ -1760,25 +1881,20 @@ extern "system" fn editproc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM, id: usize
                         post(Action::Filter);
                         return LRESULT(0);
                     }
-                    k @ (VK_DOWN | VK_UP) if address => {
-                        post(Action::SuggestMove(if k == VK_DOWN { 1 } else { -1 }));
-                        return LRESULT(0);
-                    }
-                    k @ (VK_DOWN | VK_UP | VK_NEXT | VK_PRIOR) => {
-                        let d = match k {
-                            VK_DOWN => 40.0,
-                            VK_UP => -40.0,
-                            VK_NEXT => 400.0,
-                            _ => -400.0,
-                        };
-                        with(|a| panel::scroll_by(a, d));
-                        redraw();
+                    k @ (VK_TAB | VK_DOWN | VK_UP | VK_NEXT | VK_PRIOR) if !address => {
+                        post(Action::RowMove(match k {
+                            VK_TAB if shift => -1,
+                            VK_TAB | VK_DOWN => 1,
+                            VK_UP => -1,
+                            VK_NEXT => 10,
+                            _ => -10,
+                        }));
                         return LRESULT(0);
                     }
                     _ => {}
                 },
                 // Évite le bip de Windows pour Entrée, Échap et Tab.
-                WM_CHAR if matches!(wp.0, 13 | 27 | 9) => return LRESULT(0),
+                WM_CHAR if matches!(wp.0, 10 | 13 | 27 | 9) => return LRESULT(0),
                 // La molette fait défiler la page, pas le champ.
                 WM_MOUSEWHEEL => return SendMessageW(parent, msg, Some(wp), Some(lp)),
                 // Le premier clic sélectionne toute l'adresse.

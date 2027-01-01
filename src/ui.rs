@@ -693,12 +693,18 @@ impl Painter {
                     continue;
                 }
                 Row::Item { url, title, time } => (url, title, time),
+                Row::Key { label, keys } => {
+                    let k = self.width(keys) + 4.0;
+                    self.write(label, &self.text, rect(r.left + 12.0, r.top, r.right - k - 26.0, r.bottom), p.text, 1.0);
+                    self.write(keys, &self.text, rect(r.right - 14.0 - k, r.top, r.right, r.bottom), p.dim, 1.0);
+                    continue;
+                }
                 Row::Opt { label, value, .. } => {
-                    self.option(&r, label, value, app.hover == Hit::Row(i), p, if app.private { PRIVATE_ACCENT } else { sh.config.accent });
+                    self.option(&r, label, value, app.hover == Hit::Row(i) || pg.pick == Some(i), p, if app.private { PRIVATE_ACCENT } else { sh.config.accent });
                     continue;
                 }
             };
-            let over = app.hover == Hit::Row(i) || app.hover == Hit::RowDelete(i);
+            let over = app.hover == Hit::Row(i) || app.hover == Hit::RowDelete(i) || pg.pick == Some(i);
             if over {
                 self.fill(r, 8.0, p.hover);
             }
@@ -770,8 +776,16 @@ impl Painter {
         }
         for (i, g) in app.sugg.iter().enumerate() {
             let y = 4.0 + i as f32 * row;
-            if app.picked == Some(i) {
+            if app.lit() == Some(i) {
                 self.fill(rect(4.0, y, w - 4.0, y + row), 7.0, p.hover);
+            }
+            if let Some((_, glyph)) = g.cmd {
+                let accent = if app.private { PRIVATE_ACCENT } else { sh.config.accent };
+                self.write(glyph, &self.icon, rect(8.0, y, 32.0, y + row), accent, 1.0);
+                let k = if g.url.is_empty() { 0.0 } else { self.width(&g.url) + 8.0 };
+                self.write(&g.title, &self.text, rect(38.0, y, w - k - 24.0, y + row), p.text, 1.0);
+                self.write(&g.url, &self.text, rect(w - k - 12.0, y, w - 8.0, y + row), p.dim, 1.0);
+                continue;
             }
             self.site(sh, &g.url, 12.0, y + (row - 16.0) / 2.0, p.dim);
             let mid = 38.0 + (w - 76.0) * 0.58;

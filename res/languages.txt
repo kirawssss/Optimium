@@ -93,6 +93,10 @@ In your other browser, export your passwords to a CSV file, then choose that fil
 Passwords added:
 This file contains your passwords in plain text. Delete it now?
 No password could be imported from this file.
+Keyboard shortcuts
+Add page to favorites
+Choose a suggestion
+Remove a suggestion
 
 [fr]
 Nouvel onglet
@@ -189,6 +193,10 @@ Dans votre autre navigateur, exportez vos mots de passe dans un fichier CSV, pui
 Mots de passe ajoutés :
 Ce fichier contient vos mots de passe en clair. Le supprimer maintenant ?
 Aucun mot de passe n'a pu être importé depuis ce fichier.
+Raccourcis clavier
+Ajouter la page aux favoris
+Choisir une suggestion
+Retirer une suggestion
 
 [es]
 Nueva pestaña
@@ -285,6 +293,10 @@ En su otro navegador, exporte sus contraseñas a un archivo CSV y elija ese arch
 Contraseñas añadidas:
 Este archivo contiene sus contraseñas sin cifrar. ¿Eliminarlo ahora?
 No se pudo importar ninguna contraseña de este archivo.
+Atajos de teclado
+Añadir la página a favoritos
+Elegir una sugerencia
+Quitar una sugerencia
 
 [pt-BR]
 Nova guia
@@ -381,6 +393,10 @@ No outro navegador, exporte suas senhas para um arquivo CSV e escolha esse arqui
 Senhas adicionadas:
 Este arquivo contém suas senhas sem criptografia. Excluir agora?
 Nenhuma senha pôde ser importada deste arquivo.
+Atalhos do teclado
+Adicionar a página aos favoritos
+Escolher uma sugestão
+Remover uma sugestão
 
 [pt-PT]
 Novo separador
@@ -477,6 +493,10 @@ No outro navegador, exporte as suas palavras-passe para um ficheiro CSV e escolh
 Palavras-passe adicionadas:
 Este ficheiro contém as suas palavras-passe sem encriptação. Eliminar agora?
 Não foi possível importar nenhuma palavra-passe deste ficheiro.
+Atalhos de teclado
+Adicionar a página aos favoritos
+Escolher uma sugestão
+Remover uma sugestão
 
 [de]
 Neuer Tab
@@ -573,6 +593,10 @@ Exportieren Sie Ihre Passwörter im anderen Browser in eine CSV-Datei und wähle
 Hinzugefügte Passwörter:
 Diese Datei enthält Ihre Passwörter im Klartext. Jetzt löschen?
 Aus dieser Datei konnte kein Passwort importiert werden.
+Tastenkürzel
+Seite zu Favoriten hinzufügen
+Vorschlag auswählen
+Vorschlag entfernen
 
 [it]
 Nuova scheda
@@ -669,6 +693,10 @@ Nell'altro browser, esporta le password in un file CSV, poi scegli qui quel file
 Password aggiunte:
 Questo file contiene le tue password in chiaro. Eliminarlo ora?
 Non è stato possibile importare alcuna password da questo file.
+Scorciatoie da tastiera
+Aggiungi la pagina ai preferiti
+Scegli un suggerimento
+Rimuovi un suggerimento
 
 [nl]
 Nieuw tabblad
@@ -765,6 +793,10 @@ Exporteer je wachtwoorden in je andere browser naar een CSV-bestand en kies dat 
 Toegevoegde wachtwoorden:
 Dit bestand bevat je wachtwoorden als leesbare tekst. Nu verwijderen?
 Er kon geen wachtwoord uit dit bestand worden geïmporteerd.
+Sneltoetsen
+Pagina toevoegen aan favorieten
+Een suggestie kiezen
+Een suggestie verwijderen
 
 [pl]
 Nowa karta
@@ -861,6 +893,10 @@ W drugiej przeglądarce wyeksportuj hasła do pliku CSV, a następnie wybierz te
 Dodane hasła:
 Ten plik zawiera Twoje hasła w postaci jawnej. Usunąć go teraz?
 Nie udało się zaimportować żadnego hasła z tego pliku.
+Skróty klawiszowe
+Dodaj stronę do ulubionych
+Wybierz podpowiedź
+Usuń podpowiedź
 
 [cs]
 Nová karta
@@ -957,6 +993,10 @@ V druhém prohlížeči exportujte hesla do souboru CSV a pak tento soubor vyber
 Přidaná hesla:
 Tento soubor obsahuje vaše hesla v čitelné podobě. Smazat ho nyní?
 Z tohoto souboru se nepodařilo importovat žádné heslo.
+Klávesové zkratky
+Přidat stránku k oblíbeným
+Vybrat návrh
+Odebrat návrh
 
 [sk]
 Nová karta
@@ -1053,6 +1093,10 @@ V druhom prehliadači exportujte heslá do súboru CSV a potom tento súbor vybe
 Pridané heslá:
 Tento súbor obsahuje vaše heslá v čitateľnej podobe. Odstrániť ho teraz?
 Z tohto súboru sa nepodarilo importovať žiadne heslo.
+Klávesové skratky
+Pridať stránku medzi obľúbené
+Vybrať návrh
+Odstrániť návrh
 
 [hu]
 Új lap
@@ -1149,6 +1193,10 @@ Exportálja jelszavait a másik böngészőben CSV-fájlba, majd válassza ki it
 Hozzáadott jelszavak:
 Ez a fájl titkosítatlanul tartalmazza a jelszavait. Törli most?
 Ebből a fájlból egyetlen jelszót sem sikerült importálni.
+Billentyűparancsok
+Oldal hozzáadása a kedvencekhez
+Javaslat kiválasztása
+Javaslat eltávolítása
 
 [ro]
 Filă nouă
@@ -1245,6 +1293,10 @@ Extensii
 Parole adăugate:
 Acest fișier conține parolele dvs. necriptate. Îl ștergeți acum?
 Nicio parolă nu a putut fi importată din acest fișier.
+Comenzi rapide de la tastatură
+Adaugă pagina la favorite
+Alege o sugestie
+Elimină o sugestie
 
 [sv]
 Ny flik
@@ -1341,6 +1393,10 @@ Exportera dina lösenord till en CSV-fil i den andra webbläsaren och välj seda
 Tillagda lösenord:
 Filen innehåller dina lösenord i klartext. Vill du ta bort den nu?
 Inget lösenord kunde importeras från filen.
+Kortkommandon
+Lägg till sidan i favoriter
+Välj ett förslag
+Ta bort ett förslag
 
 [da]
 Ny fane
@@ -1437,6 +1493,10 @@ Eksportér dine adgangskoder til en CSV-fil i den anden browser, og vælg dereft
 Tilføjede adgangskoder:
 Filen indeholder dine adgangskoder i klartekst. Vil du slette den nu?
 Ingen adgangskode kunne importeres fra filen.
+Tastaturgenveje
+Føj siden til favoritter
+Vælg et forslag
+Fjern et forslag
 
 [nb]
 Ny fane
@@ -1533,6 +1593,10 @@ Eksporter passordene dine til en CSV-fil i den andre nettleseren, og velg derett
 Passord lagt til:
 Filen inneholder passordene dine i klartekst. Vil du slette den nå?
 Ingen passord kunne importeres fra filen.
+Hurtigtaster
+Legg til siden i favoritter
+Velg et forslag
+Fjern et forslag
 
 [fi]
 Uusi välilehti
@@ -1629,6 +1693,10 @@ Vie salasanasi toisessa selaimessa CSV-tiedostoon ja valitse tiedosto tässä. O
 Lisätyt salasanat:
 Tämä tiedosto sisältää salasanasi selkokielisinä. Poistetaanko se nyt?
 Tästä tiedostosta ei voitu tuoda yhtään salasanaa.
+Pikanäppäimet
+Lisää sivu suosikkeihin
+Valitse ehdotus
+Poista ehdotus
 
 [el]
 Νέα καρτέλα
@@ -1725,6 +1793,10 @@ Cookie και δεδομένα ιστότοπων
 Κωδικοί που προστέθηκαν:
 Αυτό το αρχείο περιέχει τους κωδικούς σας χωρίς κρυπτογράφηση. Διαγραφή τώρα;
 Δεν ήταν δυνατή η εισαγωγή κωδικών από αυτό το αρχείο.
+Συντομεύσεις πληκτρολογίου
+Προσθήκη της σελίδας στα αγαπημένα
+Επιλογή πρότασης
+Κατάργηση πρότασης
 
 [tr]
 Yeni sekme
@@ -1821,6 +1893,10 @@ Diğer tarayıcınızda parolalarınızı bir CSV dosyasına aktarın, ardından
 Eklenen parolalar:
 Bu dosya parolalarınızı şifresiz olarak içeriyor. Şimdi silinsin mi?
 Bu dosyadan hiçbir parola içe aktarılamadı.
+Klavye kısayolları
+Sayfayı sık kullanılanlara ekle
+Öneri seç
+Öneriyi kaldır
 
 [ru]
 Новая вкладка
@@ -1917,6 +1993,10 @@ Ctrl Shift
 Добавлено паролей:
 Этот файл содержит ваши пароли в открытом виде. Удалить его сейчас?
 Не удалось импортировать пароли из этого файла.
+Сочетания клавиш
+Добавить страницу в избранное
+Выбрать подсказку
+Удалить подсказку
 
 [uk]
 Нова вкладка
@@ -2013,6 +2093,10 @@ Ctrl Shift
 Додано паролів:
 Цей файл містить ваші паролі у відкритому вигляді. Видалити його зараз?
 Не вдалося імпортувати паролі з цього файлу.
+Комбінації клавіш
+Додати сторінку до вибраного
+Вибрати підказку
+Вилучити підказку
 
 [ar]
 علامة تبويب جديدة
@@ -2109,6 +2193,10 @@ Ctrl Shift
 كلمات المرور المضافة:
 يحتوي هذا الملف على كلمات مرورك دون تشفير. هل تريد حذفه الآن؟
 تعذّر استيراد أي كلمة مرور من هذا الملف.
+اختصارات لوحة المفاتيح
+إضافة الصفحة إلى المفضلة
+اختيار اقتراح
+إزالة اقتراح
 
 [he]
 כרטיסייה חדשה
@@ -2205,6 +2293,10 @@ Ctrl Shift
 סיסמאות שנוספו:
 הקובץ מכיל את הסיסמאות שלך ללא הצפנה. למחוק אותו עכשיו?
 לא ניתן היה לייבא אף סיסמה מהקובץ.
+קיצורי מקשים
+הוספת הדף למועדפים
+בחירת הצעה
+הסרת הצעה
 
 [hi]
 नया टैब
@@ -2301,6 +2393,10 @@ Google में साइन इन करें
 जोड़े गए पासवर्ड:
 इस फ़ाइल में आपके पासवर्ड बिना एन्क्रिप्शन के हैं। इसे अभी हटाएँ?
 इस फ़ाइल से कोई पासवर्ड आयात नहीं हो सका।
+कीबोर्ड शॉर्टकट
+पेज को पसंदीदा में जोड़ें
+सुझाव चुनें
+सुझाव हटाएँ
 
 [id]
 Tab baru
@@ -2397,6 +2493,10 @@ Di browser lain, ekspor sandi Anda ke file CSV, lalu pilih file itu di sini. Opt
 Sandi ditambahkan:
 File ini berisi sandi Anda tanpa enkripsi. Hapus sekarang?
 Tidak ada sandi yang dapat diimpor dari file ini.
+Pintasan keyboard
+Tambahkan halaman ke favorit
+Pilih saran
+Hapus saran
 
 [vi]
 Thẻ mới
@@ -2493,6 +2593,10 @@ Trong trình duyệt kia, hãy xuất mật khẩu ra tệp CSV rồi chọn t�
 Mật khẩu đã thêm:
 Tệp này chứa mật khẩu của bạn ở dạng không mã hóa. Xóa ngay?
 Không thể nhập mật khẩu nào từ tệp này.
+Phím tắt
+Thêm trang vào mục yêu thích
+Chọn một gợi ý
+Xóa một gợi ý
 
 [th]
 แท็บใหม่
@@ -2589,6 +2693,10 @@ Ctrl Shift
 รหัสผ่านที่เพิ่ม:
 ไฟล์นี้มีรหัสผ่านของคุณแบบไม่เข้ารหัส ลบเลยหรือไม่
 ไม่สามารถนำเข้ารหัสผ่านจากไฟล์นี้ได้
+แป้นพิมพ์ลัด
+เพิ่มหน้านี้ในรายการโปรด
+เลือกคำแนะนำ
+ลบคำแนะนำ
 
 [ja]
 新しいタブ
@@ -2685,6 +2793,10 @@ Google にログイン
 追加したパスワード:
 このファイルにはパスワードが暗号化されずに含まれています。今すぐ削除しますか?
 このファイルからパスワードをインポートできませんでした。
+キーボード ショートカット
+ページをお気に入りに追加
+候補を選ぶ
+候補を削除
 
 [ko]
 새 탭
@@ -2781,6 +2893,10 @@ Google에 로그인
 추가된 비밀번호:
 이 파일에는 비밀번호가 암호화되지 않은 상태로 들어 있습니다. 지금 삭제할까요?
 이 파일에서 비밀번호를 가져올 수 없습니다.
+키보드 단축키
+페이지를 즐겨찾기에 추가
+제안 선택
+제안 삭제
 
 [zh-Hans]
 新建标签页
@@ -2877,6 +2993,10 @@ Cookie 和网站数据
 已添加的密码:
 此文件以明文形式包含您的密码。立即删除？
 无法从此文件导入任何密码。
+键盘快捷键
+将网页添加到收藏夹
+选择建议
+移除建议
 
 [zh-Hant]
 新分頁
@@ -2973,3 +3093,7 @@ Cookie 和網站資料
 已新增的密碼:
 此檔案以明文形式包含你的密碼。要立即刪除嗎？
 無法從此檔案匯入任何密碼。
+鍵盤快速鍵
+將網頁加入我的最愛
+選擇建議
+移除建議

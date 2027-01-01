@@ -20,6 +20,8 @@ pub enum Row {
     Day(String),
     Item { url: String, title: String, time: String },
     Opt { opt: Opt, label: String, value: Widget },
+    /// Rappel d'un raccourci clavier.
+    Key { label: String, keys: String },
 }
 impl Row {
     fn height(&self) -> f32 {
@@ -27,7 +29,12 @@ impl Row {
             Row::Day(_) => 46.0,
             Row::Item { .. } => 40.0,
             Row::Opt { .. } => 44.0,
+            Row::Key { .. } => 34.0,
         }
+    }
+    /// On peut agir dessus.
+    fn active(&self) -> bool {
+        matches!(self, Row::Item { .. } | Row::Opt { .. })
     }
 }
 
@@ -44,9 +51,15 @@ pub struct Page {
     /// Position de chaque ligne, puis hauteur totale.
     ys: Vec<f32>,
     pub scroll: f32,
+    /// Ligne choisie au clavier.
+    pub pick: Option<usize>,
 }
 
 impl Page {
+    pub fn top_of(&self, i: usize) -> f32 {
+        self.ys[i]
+    }
+
     pub fn new(s: &Shared, url: &str, query: &str, scroll: f32) -> Self {
         let (history, settings) = (url == HISTORY, url == SETTINGS);
         let w = store::words(query);
@@ -71,7 +84,7 @@ impl Page {
         for r in &rows {
             ys.push(ys[ys.len() - 1] + r.height());
         }
-        Self { history, settings, query: query.into(), rows, ys, scroll }
+        Self { history, settings, query: query.into(), rows, ys, scroll, pick: None }
     }
 }
 
@@ -121,7 +134,7 @@ impl Frame {
         }
         for i in self.visible(p) {
             let r = self.row(p, i);
-            if !matches!(p.rows[i], Row::Day(_)) && inside(&r, x, y) {
+            if p.rows[i].active() && inside(&r, x, y) {
                 let cross = !p.settings && inside(&self.cross(&r), x, y);
                 return if cross { Hit::RowDelete(i) } else { Hit::Row(i) };
             }
@@ -141,8 +154,14 @@ pub fn refresh(keep_scroll: bool) {
         let url = a.current().map(|t| t.url.clone()).unwrap_or_default();
         a.page = is_native(&url).then(|| {
             let q = crate::text_of(a.search);
-            let scroll = a.page.as_ref().filter(|_| keep_scroll).map_or(0.0, |p| p.scroll);
-            sh(|s| Page::new(s, &url, &q, scroll))
+            let (scroll, pick) = a.page.as_ref().filter(|_| keep_scroll).map_or((0.0, None), |p| (p.scroll, p.pick));
+            let mut p = sh(|s| Page::new(s, &url, &q, scroll));
+            // Après une suppression, la ligne suivante prend la place ; à défaut, la précédente.
+            p.pick = pick.and_then(|i| {
+                let on = |i: &usize| p.rows[*i].active();
+                (i..p.rows.len()).find(on).or_else(|| (0..i.min(p.rows.len())).rev().find(on))
+            });
+            p
         });
         scroll_by(a, 0.0);
     });
@@ -154,6 +173,48 @@ pub fn scroll_by(a: &mut App, dy: f32) {
     if let Some(p) = &mut a.page {
         p.scroll = (p.scroll + dy).clamp(0.0, f.max_scroll(p));
     }
+}
+
+/// Avance de `d` lignes au clavier ; remonter au-delà de la première rend la main à la recherche.
+pub fn move_row(d: i32) {
+    with(|a| {
+        let f = frame(a, a.layout().bar);
+        let Some(p) = &mut a.page else { return };
+        let list: Vec<usize> = (0..p.rows.len()).filter(|i| p.rows[*i].active()).collect();
+        let at = p.pick.and_then(|i| list.iter().position(|x| *x == i)).map_or(-1, |i| i as i32);
+        if list.is_empty() {
+            return;
+        }
+        let to = (at + d).min(list.len() as i32 - 1);
+        p.pick = (to >= 0).then(|| list[to as usize]);
+        let Some(i) = p.pick else { return p.scroll = 0.0 };
+        // Le titre du groupe reste visible au-dessus de sa première ligne.
+        let top = if i > 0 && matches!(p.rows[i - 1], Row::Day(_)) { p.ys[i - 1] } else { p.ys[i] };
+        let view = f.bottom - f.top;
+        p.scroll = p.scroll.max(p.ys[i + 1] + 16.0 - view).min(top).clamp(0.0, f.max_scroll(p));
+        a.hover = Hit::None;
+    });
+    redraw();
+}
+
+/// Ligne choisie ; quand on a filtré sans choisir, la première.
+pub fn picked_row() -> Option<usize> {
+    with(|a| {
+        let p = a.page.as_ref()?;
+        p.pick.or_else(|| if p.query.trim().is_empty() { None } else { p.rows.iter().position(Row::active) })
+    })
+    .flatten()
+}
+
+/// Où ouvrir la liste de choix d'un réglage ouvert au clavier, en pixels de la fenêtre.
+pub fn pick_point() -> Option<(i32, i32)> {
+    with(|a| {
+        let f = frame(a, a.layout().bar);
+        let p = a.page.as_ref()?;
+        let r = f.row(p, p.pick?);
+        Some((((r.right - 220.0) * a.scale) as i32, (r.bottom * a.scale) as i32))
+    })
+    .flatten()
 }
 
 pub fn row_url(i: usize) -> Option<String> {
@@ -236,6 +297,17 @@ pub fn typing() {
     // On ne complète pas quand l'utilisateur efface ou corrige au milieu du texte.
     let adding = text.chars().count() > before.chars().count() && start == end && end == len;
     let done = if adding { store::complete(&text, &list) } else { None };
+    // Les pages ouvertes et les commandes se glissent juste après la meilleure réponse.
+    let w = store::words(&text);
+    if !w.is_empty() {
+        let mut more = opened(|u, t| store::matches(&w, u, t));
+        more.retain(|g| !list.iter().any(|x| x.tab == g.tab));
+        more.truncate(2);
+        more.extend(with(|a| sh(|s| crate::touches::matching(&text, a, s))).unwrap_or_default());
+        let at = list.len().min(1);
+        list.splice(at..at, more);
+        list.truncate(7);
+    }
     if let Some((full, _)) = &done {
         unsafe {
             let _ = SetWindowTextW(edit, &HSTRING::from(full.as_str()));
@@ -249,6 +321,70 @@ pub fn typing() {
         a.sugg = list;
     });
     show();
+}
+
+/// Pages ouvertes dans les fenêtres du même genre, sauf celle qu'on regarde, la dernière vue en tête.
+fn opened(keep: impl Fn(&str, &str) -> bool) -> Vec<store::Suggestion> {
+    let (me, private) = with(|a| (a.active, a.private)).unwrap_or_default();
+    let mut v = vec![];
+    for h in windows() {
+        at(h, || {
+            with(|a| {
+                for t in a.tabs.iter().filter(|t| a.private == private && t.id != me && !t.url.is_empty() && keep(&t.url, t.label())) {
+                    let g = store::Suggestion { url: t.url.clone(), title: t.label().into(), tab: Some(t.id), ..Default::default() };
+                    v.push((t.last_used, g));
+                }
+            })
+        });
+    }
+    v.sort_by(|a, b| b.0.cmp(&a.0));
+    v.into_iter().map(|x| x.1).collect()
+}
+
+/// Sans rien taper : les dernières pages ouvertes, puis les sites fréquents.
+pub fn recent(d: i32) {
+    let mut list = opened(|_, _| true);
+    list.truncate(6);
+    let private = with(|a| a.private) == Some(true);
+    sh(|s| {
+        let tops = s.top.iter().filter(|_| !private && s.config.top);
+        for u in tops {
+            if list.len() < 8 && !list.iter().any(|g| g.url == *u) {
+                let title = s.history.items.iter().rfind(|e| e.url == *u).map_or(String::new(), |e| e.title.clone());
+                list.push(store::Suggestion { url: u.clone(), title, ..Default::default() });
+            }
+        }
+    });
+    if list.is_empty() {
+        return;
+    }
+    with(|a| {
+        a.typed = crate::text_of(a.edit);
+        (a.completion, a.picked, a.sugg) = (None, None, list);
+    });
+    show();
+    move_pick(d);
+}
+
+/// Oublie la suggestion choisie et passe à la suivante. Favoris et pages ouvertes restent.
+pub fn forget() {
+    let url = with(|a| {
+        let i = a.picked?;
+        let g = a.sugg.get(i).filter(|g| g.cmd.is_none() && !g.fav && g.tab.is_none())?;
+        let url = g.url.clone();
+        a.sugg.remove(i);
+        // `move_pick` avancera d'un cran : on se place juste avant la suivante.
+        a.picked = i.min(a.sugg.len().saturating_sub(1)).checked_sub(1);
+        Some(url)
+    })
+    .flatten();
+    let Some(url) = url else { return };
+    sh(|s| {
+        s.history.remove(&url);
+        s.refresh_top();
+    });
+    show();
+    move_pick(1);
 }
 
 fn show() {
@@ -317,11 +453,12 @@ pub fn move_pick(d: i32) {
         if n == 0 {
             return None;
         }
+        a.picked = a.lit();
         // Une position de plus que les suggestions : le texte tapé lui-même.
         let i = (a.picked.map_or(-1, |p| p as i32) + 1 + d).rem_euclid(n + 1) - 1;
         a.picked = (i >= 0).then_some(i as usize);
         a.completion = None;
-        Some((a.edit, a.picked.map_or(a.typed.clone(), |p| a.sugg[p].url.clone()), a.list))
+        Some((a.edit, a.picked.map_or(a.typed.clone(), |p| a.sugg[p].shown().to_string()), a.list))
     });
     if let Some(Some((edit, text, list))) = r {
         unsafe {

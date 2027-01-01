@@ -124,6 +124,7 @@ pub fn rows(s: &Shared, words: &[String]) -> Vec<Row> {
             rows.extend(list.into_iter().map(|(opt, label, value)| Row::Opt { opt, label: label.into(), value }));
         }
     }
+    rows.extend(crate::touches::rows(c.futur == Some(true), words));
     rows
 }
 

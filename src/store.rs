@@ -154,13 +154,21 @@ impl History {
 
 // ---------------------------------------------------------------- suggestions
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Default)]
 pub struct Suggestion {
     pub url: String,
     pub title: String,
     pub fav: bool,
     /// Page déjà ouverte : on propose d'aller à son onglet.
     pub tab: Option<u32>,
+    /// Commande d'Optimium et son symbole ; `url` contient alors son raccourci.
+    pub cmd: Option<(crate::touches::Cmd, &'static str)>,
+}
+impl Suggestion {
+    /// Ce que la barre affiche quand on s'arrête dessus.
+    pub fn shown(&self) -> &str {
+        if self.cmd.is_some() || crate::state::is_native(&self.url) { &self.title } else { &self.url }
+    }
 }
 
 pub fn matches(words: &[String], url: &str, title: &str) -> bool {
@@ -194,7 +202,7 @@ pub fn suggest(q: &str, h: &History, favs: &[Fav], max: usize) -> Vec<Suggestion
         } else if fold(title).split(|c: char| !c.is_alphanumeric()).any(|x| x.starts_with(&w[0])) {
             s += 2.0;
         }
-        all.push((s, Suggestion { url: url.into(), title: title.into(), fav, tab: None }));
+        all.push((s, Suggestion { url: url.into(), title: title.into(), fav, ..Default::default() }));
     };
     for f in favs {
         let e = h.items.iter().rfind(|e| e.url == f.url);

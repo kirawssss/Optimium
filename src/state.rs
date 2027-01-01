@@ -51,6 +51,8 @@ pub enum Action {
     Nth(usize),
     Reopen,
     Go(String),
+    /// Comme `Go`, dans un nouvel onglet.
+    GoNew(String),
     Open(String),
     /// Onglet à sortir dans une nouvelle fenêtre, avec le point saisi dans l'onglet.
     Detach(u32, f32),
@@ -66,6 +68,21 @@ pub enum Action {
     SuggestMove(i32),
     SuggestPick(usize),
     SuggestHide,
+    /// Retire de l'historique la suggestion choisie.
+    SuggestForget,
+    /// Montre les pages ouvertes, de la plus récente à la plus ancienne.
+    Recent,
+    /// Dans une page native : avance de n lignes, ouvre ou supprime la ligne choisie.
+    RowMove(i32),
+    RowOpen(bool),
+    RowForget,
+    Do(crate::touches::Cmd),
+    /// Montre les raccourcis dès que les réglages sont ouverts ; le nombre limite l'attente.
+    ShowKeys(u8),
+    /// F6 : de la page à la barre, et retour.
+    Swap,
+    /// Décale l'onglet actif.
+    Shift(i32),
     ToggleFav,
     ToggleBar,
     EnvReady(ICoreWebView2Environment),
@@ -307,6 +324,13 @@ impl App {
     pub fn current(&mut self) -> Option<&mut Tab> {
         let id = self.active;
         self.tab(id)
+    }
+    /// Suggestion mise en valeur : celle qu'on a choisie, sinon celle que la saisie complète déjà.
+    pub fn lit(&self) -> Option<usize> {
+        self.picked.or_else(|| {
+            let c = self.completion.as_ref()?;
+            self.sugg.iter().position(|g| g.cmd.is_none() && g.url == c.1)
+        })
     }
     /// Ne pas appeler depuis `sh` : utiliser alors `Shared::layout`.
     pub fn layout(&self) -> Layout {

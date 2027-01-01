@@ -125,11 +125,13 @@ pub fn close_tab(id: u32) {
         sh(|s| s.closed.push(url));
     }
     let space = futur::in_space();
+    let mark = futur::mark();
     if let Some(n) = next {
         activate(n);
     }
     if space && !empty {
         futur::open_space();
+        futur::mark_again(mark);
     }
     unsafe {
         if let Some(c) = ctrl {
@@ -211,6 +213,19 @@ pub fn record(id: u32, with_title: bool) {
     if let Some(Some((url, title, new))) = v {
         sh(|s| s.history.visit(&url, &title, new));
     }
+}
+
+/// Décale l'onglet actif, sans mélanger les onglets épinglés aux autres.
+pub fn shift_tab(d: i32) {
+    with(|a| {
+        let (i, n) = (a.active_index(), a.tabs.len() as i32);
+        let to = i as i32 + d;
+        if (0..n).contains(&to) && a.tabs[i].pinned == a.tabs[to as usize].pinned {
+            a.tabs.swap(i, to as usize);
+        }
+    });
+    dirty();
+    layout();
 }
 
 pub fn toggle_pin(id: u32) {
