@@ -23,15 +23,19 @@ use windows::{
     Win32::{
         Foundation::*,
         Graphics::{Direct2D::Common::D2D_RECT_F, Gdi::ScreenToClient},
-        System::Com::IStream,
+        System::{Com::IStream, Threading::GetCurrentThreadId},
         UI::{Controls::*, Input::KeyboardAndMouse::*, WindowsAndMessaging::*},
     },
     core::{HSTRING, Interface, Result, h},
 };
 
-/// Bande du haut, où vit la capsule.
+/// Bande du haut des pages natives, où vit la capsule. Une page web, elle, prend toute la hauteur.
 pub const BAND: f32 = 48.0;
-const EDGE: f32 = 8.0;
+/// Au-dessus d'une page web : hauteur par laquelle on attrape la fenêtre quand la capsule est sortie.
+const GRAB: f32 = 40.0;
+/// La souris appelle la capsule en arrivant aussi près du haut.
+const CALL: f32 = 12.0;
+const GRIP: f32 = 64.0;
 const PILL: f32 = 32.0;
 const FIELD: f32 = 56.0;
 const ROW: f32 = 44.0;
@@ -41,9 +45,10 @@ const BOX: f32 = 760.0;
 const LABEL: f32 = 34.0;
 const CAPS: f32 = 138.0;
 const TOP_W: f32 = 84.0;
-const GAP: f32 = 10.0;
+const GAP: f32 = 4.0;
 const SETTLE: usize = 71;
 const BLINK: usize = 72;
+const TUCK: usize = 73;
 const MS: u32 = 420;
 
 struct Bg {
@@ -140,6 +145,11 @@ pub struct Futur {
     body: Sprite,
     caret: SpriteVisual,
     caps: Sprite,
+    /// Trait qui reste quand la capsule est rangée.
+    grip: Sprite,
+    /// Voile sous la capsule et les boutons, pour les lire sur n'importe quelle page.
+    shade: SpriteVisual,
+    shade_ink: [CompositionColorGradientStop; 2],
     divider: Sprite,
     hint: Sprite,
     /// Le champ est déplié au-dessus de la page.
@@ -148,6 +158,13 @@ pub struct Futur {
     pub space: bool,
     more: bool,
     over: bool,
+    /// La souris a appelé la capsule et les boutons de la fenêtre.
+    bar: bool,
+    /// La souris est encore assez près pour qu'ils restent.
+    near: bool,
+    /// La capsule se montre un instant : on vient de changer de site.
+    flash: bool,
+    told: (u32, String),
     scroll: f32,
     tall: f32,
     split: Option<Split>,
@@ -268,7 +285,20 @@ impl Futur {
                 v.SetOpacity(0.0)?;
             }
             let u = ui.Children()?;
-            for v in [labels.cast::<Visual>()?, tops.v.cast()?, divider.v.cast()?, caps.v.cast()?, hint.v.cast()?, pill.v.cast()?] {
+            let grip = st.sprite()?;
+            grip.v.SetOpacity(0.0)?;
+            let shade_ink = [
+                st.c.CreateColorGradientStopWithOffsetAndColor(0.0, clear)?,
+                st.c.CreateColorGradientStopWithOffsetAndColor(1.0, clear)?,
+            ];
+            let b = st.c.CreateLinearGradientBrush()?;
+            b.SetEndPoint(v2(0.0, 1.0))?;
+            b.ColorStops()?.Append(&shade_ink[0])?;
+            b.ColorStops()?.Append(&shade_ink[1])?;
+            let shade = st.c.CreateSpriteVisual()?;
+            shade.SetBrush(&b)?;
+            shade.SetOpacity(0.0)?;
+            for v in [shade.cast::<Visual>()?, labels.cast()?, tops.v.cast()?, divider.v.cast()?, grip.v.cast()?, caps.v.cast()?, hint.v.cast()?, pill.v.cast()?] {
                 u.InsertAtTop(&v)?;
             }
             Ok(Self {
@@ -291,12 +321,19 @@ impl Futur {
                 body,
                 caret,
                 caps,
+                grip,
+                shade,
+                shade_ink,
                 divider,
                 hint,
                 open: false,
                 space: false,
                 more: false,
                 over: false,
+                bar: false,
+                near: false,
+                flash: false,
+                told: (0, String::new()),
                 scroll: 0.0,
                 tall: 0.0,
                 split: None,
@@ -368,10 +405,10 @@ fn logical(a: &App) -> (f32, f32) {
     let c = client(a.hwnd);
     (c.right as f32 / a.scale, c.bottom as f32 / a.scale)
 }
-/// Place d'une page pleine, en pixels logiques.
+/// Place d'une page pleine, en pixels logiques : toute la fenêtre, sans marge ni contour.
 fn page_area(a: &App) -> D2D_RECT_F {
     let (w, h) = logical(a);
-    if a.fullscreen.is_some() { rect(0.0, 0.0, w, h) } else { rect(EDGE, BAND, w - EDGE, h - EDGE) }
+    rect(0.0, 0.0, w, h)
 }
 fn halves(r: D2D_RECT_F, ratio: f32) -> (D2D_RECT_F, D2D_RECT_F) {
     let m = (r.left + (r.right - r.left) * ratio).round();
@@ -409,6 +446,14 @@ impl Futur {
     /// Le champ occupe la capsule.
     fn is_field(&self, a: &App) -> bool {
         self.open || self.is_space(a)
+    }
+    /// Les boutons de la fenêtre sont là, et le haut de la page sert à la déplacer.
+    fn bar_up(&self, a: &App) -> bool {
+        self.bar || a.page.is_some() || self.is_field(a) || self.intro.is_some()
+    }
+    /// La capsule est sortie.
+    fn pill_up(&self, a: &App) -> bool {
+        self.bar_up(a) || self.flash || self.over || self.pull.is_some() || self.coach.is_some()
     }
     fn acts(&self, a: &App, s: &Shared) -> Vec<(Act, &'static str, T, String)> {
         let page = a.tabs.get(a.active_index()).is_some_and(|t| t.shows_page() && t.ctrl.is_some());
@@ -506,7 +551,9 @@ impl Futur {
     /// Calcule où se trouve chaque bouton de la capsule, en pixels logiques de la fenêtre.
     fn place_zones(&mut self, a: &App, s: &Shared, w: f32, x: f32, y: f32, pw: f32, ph: f32) {
         let mut z = vec![];
-        if self.is_field(a) {
+        if !self.pill_up(a) {
+            // Rangée : le haut de la page reste à la page.
+        } else if self.is_field(a) {
             z.push((Hit::More, rect(x + pw - 48.0, y + 8.0, x + pw - 8.0, y + 48.0)));
             z.push((Hit::Entry, rect(x, y, x + pw - 48.0, y + FIELD)));
             let (sugg, acts) = self.body_rows(a, s);
@@ -549,7 +596,7 @@ impl Futur {
             }
             z.push((Hit::Address, rect(x, 0.0, x + pw, y + ph + 2.0)));
         }
-        if a.fullscreen.is_none() {
+        if a.fullscreen.is_none() && self.bar_up(a) {
             for (i, h) in [Hit::Min, Hit::Max, Hit::Close].into_iter().enumerate() {
                 let l = w - CAPS + i as f32 * CAPS / 3.0;
                 z.insert(0, (h, rect(l, 0.0, l + CAPS / 3.0, 34.0)));
@@ -616,6 +663,8 @@ impl Futur {
         let at = |r: &D2D_RECT_F| rect(r.left, r.top - self.scroll, r.right, r.bottom - self.scroll);
         self.cells = ids.iter().copied().zip(list.iter().map(at)).collect();
         let active = a.active;
+        // Windows arrondit la fenêtre, donc la page seule ; une paire arrondit en plus ses angles intérieurs.
+        let corner = if full || unsafe { IsZoomed(a.hwnd) }.as_bool() { 0.0 } else { 8.0 * k };
         let sides = self.split.filter(|_| !space).map(|sp| (sp, halves(area, sp.ratio)));
         for (id, cell) in &self.cells {
             let Some(card) = self.map.get_mut(id) else { continue };
@@ -624,9 +673,9 @@ impl Futur {
             }
             let (page, cell) = (px(area), px(*cell));
             let mut want = match &sides {
-                Some((sp, (l, _))) if sp.left == *id => whole(px(*l), if full { 0.0 } else { 12.0 * k }),
-                Some((sp, (_, r))) if sp.right == *id => whole(px(*r), if full { 0.0 } else { 12.0 * k }),
-                _ if *id == active && !space => whole(page, if full { 0.0 } else { 12.0 * k }),
+                Some((sp, (l, _))) if sp.left == *id => whole(px(*l), corner),
+                Some((sp, (_, r))) if sp.right == *id => whole(px(*r), corner),
+                _ if *id == active && !space => whole(page, 0.0),
                 _ => {
                     // Une page encore à moitié de la fenêtre garde sa largeur : pas de remise en page pour rien.
                     let part = match self.split {
@@ -701,8 +750,16 @@ impl Futur {
         // Capsule.
         let _ = self.ui.SetIsVisible(!full);
         let _ = self.ui.SetScale(windows_numerics::Vector3 { X: k, Y: k, Z: 1.0 });
-        let (pw, ph) = self.pill_size(a, s, w);
-        let y = if self.is_field(a) { self.field_y(a) } else if self.over { 6.0 } else { 8.0 };
+        let (up, bar) = (self.pill_up(a), self.bar_up(a));
+        let (pw, ph) = if up { self.pill_size(a, s, w) } else { (GRIP, 4.0) };
+        let y = if !up { 2.0 } else if self.is_field(a) { self.field_y(a) } else if self.over { 6.0 } else { 8.0 };
+        // Elle se fond dans le trait en se rangeant, et en sort de même.
+        st.fade(&self.pill.v, if up { 1.0 } else { 0.0 }, if up { 120 } else { ms.min(260) });
+        st.fade(&self.grip.v, if up { 0.0 } else { 1.0 }, if up { 120 } else { ms.min(300) });
+        st.place(&self.grip.v, ((w - GRIP) / 2.0).round(), 2.0, 0, Ease::Out);
+        st.fade(&self.caps.v, if bar { 1.0 } else { 0.0 }, 200);
+        let _ = self.shade.SetSize(v2(w, 76.0));
+        st.fade(&self.shade, if (self.bar || self.open) && !space && a.page.is_none() { 1.0 } else { 0.0 }, 240);
         let (x, pulled) = (((w - pw) / 2.0).round(), self.pull.as_ref().is_some_and(|p| p.moving));
         self.place_zones(a, s, w, x, y, pw, ph);
         if !pulled {
@@ -720,10 +777,10 @@ impl Futur {
             }
         }
         let field = self.is_field(a) && !pulled;
-        let _ = self.pill.glass.SetIsVisible(field || self.over || pulled);
+        let _ = self.pill.glass.SetIsVisible(up && (field || self.over || pulled || a.page.is_none()));
         st.fade(&self.body.v, if field { 1.0 } else { 0.0 }, 160);
         st.fade(&self.tools.v, if !field && self.over && !pulled { 1.0 } else { 0.0 }, 140);
-        st.fade(&self.idle.v, if !field && (!self.over || pulled) { 1.0 } else { 0.0 }, 140);
+        st.fade(&self.idle.v, if up && !field && (!self.over || pulled) { 1.0 } else { 0.0 }, 140);
 
         // Sites fréquents.
         let n = if space && a.sugg.is_empty() && !self.more { n_tops } else { 0 };
@@ -837,6 +894,8 @@ impl Futur {
             let (top, low) = if a_private(p) { (rgb(0x463A68, 0.8), rgb(0x251D3C, 0.86)) } else { (top, low) };
             st.tint(&self.pill.fill[0], top, 400);
             st.tint(&self.pill.fill[1], low, 400);
+            st.tint(&self.shade_ink[0], rgb(p.base, 0.94), 400);
+            st.tint(&self.shade_ink[1], rgb(p.base, 0.0), 400);
             st.tint(&self.pill.line, if p.dark { rgb(0xFFFFFF, 0.2) } else { rgb(0x223040, 0.16) }, 400);
             st.tint(&self.pill.ring_color, rgb(color, 1.0), 400);
             if let Ok(b) = self.caret.Brush() {
@@ -844,6 +903,10 @@ impl Futur {
             }
         }
         let loading = tab.is_some_and(|t| t.loading) && !space;
+        self.grip.draw(&st, format!("{loading}{:x}{accent:x}", p.base), GRIP, 5.0, k, |q| {
+            q.fill(rect(0.0, 0.0, GRIP, 5.0), 2.5, if p.dark { 0x14171D } else { 0xFFFFFF });
+            q.fill(rect(1.0, 1.0, GRIP - 1.0, 4.0), 1.5, if loading { accent } else { p.dim });
+        });
         if self.pill.loading != loading {
             self.pill.loading = loading;
             let _ = self.pill.ring.SetStrokeThickness(if loading { 4.0 } else { 0.0 });
@@ -1287,6 +1350,7 @@ pub fn layout(ms: u32) {
 }
 
 pub fn paint(max: bool) {
+    greet();
     scene(|f, a| {
         sh(|s| f.refresh(a, s, max));
         if let Some(mut i) = f.intro.take() {
@@ -1294,6 +1358,43 @@ pub fn paint(max: bool) {
             f.intro = Some(i);
         }
     });
+}
+
+/// La page a changé de site : la capsule se montre un instant, pour dire où l'on est.
+fn greet() {
+    let show = scene(|f, a| {
+        let now = a.tabs.get(a.active_index()).filter(|t| t.shows_page()).map(|t| (t.id, config::host(&t.url).to_string()))?;
+        if f.told == now || a.fullscreen.is_some() {
+            return None;
+        }
+        f.told = now;
+        f.flash = true;
+        Some(())
+    });
+    if show.flatten().is_some() {
+        tuck(1600);
+        layout(320);
+    }
+}
+
+/// Range la capsule dans `ms`, sauf si quelque chose la retient encore à ce moment-là.
+fn tuck(ms: u32) {
+    unsafe {
+        SetTimer(Some(cur()), TUCK, ms, None);
+    }
+}
+fn tuck_now() {
+    let mut g = GUITHREADINFO { cbSize: size_of::<GUITHREADINFO>() as u32, ..Default::default() };
+    let menu = unsafe { GetGUIThreadInfo(GetCurrentThreadId(), &mut g) }.is_ok() && g.flags.contains(GUI_INMENUMODE);
+    let wait = scene(|f, a| {
+        if menu || !a.popup.is_invalid() || f.pull.is_some() {
+            return true;
+        }
+        f.flash = false;
+        f.bar = f.near;
+        false
+    });
+    if wait == Some(true) { tuck(400) } else { layout(320) }
 }
 
 /// Un onglet vient d'être choisi.
@@ -1331,6 +1432,7 @@ fn settle() {
         }
         if f.coach.is_some_and(|c| c.elapsed() > Duration::from_secs(9)) {
             f.coach = None;
+            tuck(300);
         }
         let keep = shown(f, a);
         let mut list = vec![];
@@ -1510,7 +1612,12 @@ pub fn hit(f: &Futur, a: &App, x: f32, y: f32) -> Hit {
         }
         return Hit::Caption;
     }
-    if y < BAND {
+    let top = match a.page.is_some() {
+        true => BAND,
+        false if f.bar_up(a) => GRAB,
+        false => 0.0,
+    };
+    if y < top {
         return if f.open { Hit::Nothing } else { Hit::Caption };
     }
     match &a.page {
@@ -1614,15 +1721,26 @@ fn hover(x: i32, y: i32) -> Hit {
         let over = !f.is_field(a)
             && (matches!(h, Hit::Address | Hit::Back | Hit::Forward | Hit::Reload | Hit::Star | Hit::Ext(_) | Hit::Space | Hit::Lock | Hit::Zoom)
                 || !a.popup.is_invalid());
-        let wide = f.over != over;
+        // Tant qu'un bouton est tenu sur la page, monter tout en haut ne doit rien faire apparaître.
+        let ly = y as f32 / a.scale;
+        let near = over
+            || matches!(h, Hit::Min | Hit::Max | Hit::Close)
+            || (f.held.is_none() && y > -100 && ly < if f.bar { BAND + 8.0 } else { CALL });
+        let (called, left) = (near && !f.bar, f.near && !near);
+        f.near = near;
+        f.bar |= near;
+        let wide = f.over != over || called;
         f.over = over;
         let card = f.is_space(a) && a.hover_card() != match old {
             Hit::Tab(i) | Hit::TabClose(i) | Hit::TabSound(i) => a.tabs.get(i).map(|t| t.id),
             _ => None,
         };
-        (h, old != h, wide || card, wide)
+        (h, old != h, wide || card, wide, left)
     });
-    let Some((h, changed, moved, wide)) = r else { return Hit::None };
+    let Some((h, changed, moved, wide, left)) = r else { return Hit::None };
+    if left {
+        tuck(500);
+    }
     if moved {
         layout(if wide { 300 } else { 180 });
     } else if changed {
@@ -1688,6 +1806,11 @@ pub fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> Option<LRESULT> {
                     SetTimer(Some(hwnd), SETTLE, 1000, None);
                 }
                 redraw();
+                done
+            }
+            WM_TIMER if wp.0 == TUCK => {
+                let _ = KillTimer(Some(hwnd), TUCK);
+                tuck_now();
                 done
             }
             WM_TIMER if wp.0 == BLINK => {
@@ -2207,6 +2330,6 @@ mod tests {
     #[test]
     fn moities() {
         let (l, r) = halves(rect(0.0, 0.0, 1000.0, 500.0), 0.3);
-        assert_eq!((l.right, r.left, r.right), (295.0, 305.0, 1000.0));
+        assert_eq!((l.right, r.left, r.right), (298.0, 302.0, 1000.0));
     }
 }

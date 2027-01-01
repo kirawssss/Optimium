@@ -4,7 +4,7 @@ A lightweight web browser for Windows, written in Rust. The interface is native 
 
 - Two interfaces, switchable at any time in Settings:
   - **Classic mode**: tabs and a toolbar
-  - **Future mode**: no tabs, no toolbar. One capsule for everything, and your pages around it
+  - **Future mode**: no tabs, no toolbar. The page fills the whole window, and one capsule slides in when you reach the top
 - Saved passwords and form filling, sign-in to Google and other sites that lasts between sessions
 - Private windows that leave nothing behind, with strict tracking protection
 - Built-in ad blocker (EasyList, EasyPrivacy, Liste FR)

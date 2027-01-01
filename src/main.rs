@@ -125,6 +125,12 @@ fn apply_theme(hwnd: HWND, dark: bool, private: bool, futur: bool) -> Palette {
         }
         let on = BOOL::from(p.dark);
         let _ = DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, &on as *const _ as _, 4);
+        if futur {
+            // La page va jusqu'au bord : ni contour de Windows autour, ni angles droits.
+            let (none, round) = (DWMWA_COLOR_NONE, DWMWCP_ROUND);
+            let _ = DwmSetWindowAttribute(hwnd, DWMWA_BORDER_COLOR, &none as *const _ as _, 4);
+            let _ = DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, &round as *const _ as _, 4);
+        }
         // Menus contextuels sombres : fonction sans nom de uxtheme, ignorée si absente.
         if let Ok(ux) = LoadLibraryExW(w!("uxtheme.dll"), None, LOAD_LIBRARY_SEARCH_SYSTEM32)
             && let Some(f) = GetProcAddress(ux, PCSTR(135 as *const u8))
