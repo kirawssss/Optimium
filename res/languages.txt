@@ -32,6 +32,48 @@ Ads and trackers blocked
 Blocker off on this site
 Rules applied on this page:
 Ctrl Shift
+New private window
+Private
+History, cookies and form data are deleted when you close all private windows.
+Downloads
+Find in page
+Print
+Mute tab
+Unmute tab
+Pin tab
+Unpin tab
+Switch to tab
+Reset this site's permissions
+Delete this site's data
+Appearance
+Theme
+Automatic
+Light
+Dark
+Accent color
+Language
+General
+Reopen tabs on startup
+Install updates automatically
+Make Optimium the default browser
+Search engine
+Passwords and autofill
+Offer to save passwords
+Fill in forms automatically
+Privacy
+Block ads and trackers
+Clear browsing data
+Cookies and site data
+Cached files
+Saved passwords
+Everything
+Put inactive tabs to sleep
+Never
+Import favorites
+Sign in to Google
+This cannot be undone.
+Show frequent sites on new tabs
+Favorites added:
 
 [fr]
 Nouvel onglet
@@ -67,6 +109,48 @@ Pubs et pistage bloqués
 Bloqueur désactivé sur ce site
 Règles appliquées sur cette page :
 Ctrl Maj
+Nouvelle fenêtre privée
+Privé
+L'historique, les cookies et les données de formulaire sont supprimés à la fermeture de toutes les fenêtres privées.
+Téléchargements
+Rechercher dans la page
+Imprimer
+Couper le son de l'onglet
+Rétablir le son de l'onglet
+Épingler l'onglet
+Détacher l'onglet épinglé
+Aller à l'onglet
+Réinitialiser les autorisations de ce site
+Supprimer les données de ce site
+Apparence
+Thème
+Automatique
+Clair
+Sombre
+Couleur d'accent
+Langue
+Général
+Rouvrir les onglets au démarrage
+Installer les mises à jour automatiquement
+Définir Optimium comme navigateur par défaut
+Moteur de recherche
+Mots de passe et remplissage automatique
+Proposer d'enregistrer les mots de passe
+Remplir les formulaires automatiquement
+Confidentialité
+Bloquer les pubs et le pistage
+Effacer les données de navigation
+Cookies et données des sites
+Fichiers en cache
+Mots de passe enregistrés
+Tout
+Mettre en veille les onglets inactifs
+Jamais
+Importer des favoris
+Se connecter à Google
+Cette action est définitive.
+Afficher les sites fréquents dans les nouveaux onglets
+Favoris ajoutés :
 
 [es]
 Nueva pestaña
@@ -102,6 +186,48 @@ Anuncios y rastreadores bloqueados
 Bloqueador desactivado en este sitio
 Reglas aplicadas en esta página:
 Ctrl Mayús
+Nueva ventana privada
+Privado
+El historial, las cookies y los datos de formularios se eliminan al cerrar todas las ventanas privadas.
+Descargas
+Buscar en la página
+Imprimir
+Silenciar pestaña
+Activar sonido de la pestaña
+Fijar pestaña
+No fijar pestaña
+Cambiar a la pestaña
+Restablecer los permisos de este sitio
+Eliminar los datos de este sitio
+Apariencia
+Tema
+Automático
+Claro
+Oscuro
+Color de énfasis
+Idioma
+General
+Reabrir las pestañas al iniciar
+Instalar actualizaciones automáticamente
+Establecer Optimium como navegador predeterminado
+Motor de búsqueda
+Contraseñas y autocompletar
+Ofrecer guardar contraseñas
+Rellenar formularios automáticamente
+Privacidad
+Bloquear anuncios y rastreadores
+Borrar datos de navegación
+Cookies y datos de sitios
+Archivos en caché
+Contraseñas guardadas
+Todo
+Suspender las pestañas inactivas
+Nunca
+Importar favoritos
+Iniciar sesión en Google
+Esta acción no se puede deshacer.
+Mostrar sitios frecuentes en pestañas nuevas
+Favoritos añadidos:
 
 [pt-BR]
 Nova guia
@@ -137,6 +263,48 @@ Anúncios e rastreadores bloqueados
 Bloqueador desativado neste site
 Regras aplicadas nesta página:
 Ctrl Shift
+Nova janela privada
+Privado
+O histórico, os cookies e os dados de formulários são excluídos ao fechar todas as janelas privadas.
+Downloads
+Localizar na página
+Imprimir
+Silenciar guia
+Ativar som da guia
+Fixar guia
+Desafixar guia
+Mudar para a guia
+Redefinir as permissões deste site
+Excluir os dados deste site
+Aparência
+Tema
+Automático
+Claro
+Escuro
+Cor de destaque
+Idioma
+Geral
+Reabrir guias ao iniciar
+Instalar atualizações automaticamente
+Definir o Optimium como navegador padrão
+Mecanismo de pesquisa
+Senhas e preenchimento automático
+Oferecer para salvar senhas
+Preencher formulários automaticamente
+Privacidade
+Bloquear anúncios e rastreadores
+Limpar dados de navegação
+Cookies e dados de sites
+Arquivos em cache
+Senhas salvas
+Tudo
+Suspender guias inativas
+Nunca
+Importar favoritos
+Fazer login no Google
+Esta ação não pode ser desfeita.
+Mostrar sites frequentes em novas guias
+Favoritos adicionados:
 
 [pt-PT]
 Novo separador
@@ -172,6 +340,48 @@ Anúncios e rastreadores bloqueados
 Bloqueador desativado neste site
 Regras aplicadas nesta página:
 Ctrl Shift
+Nova janela privada
+Privado
+O histórico, os cookies e os dados de formulários são eliminados ao fechar todas as janelas privadas.
+Transferências
+Localizar na página
+Imprimir
+Silenciar separador
+Ativar som do separador
+Afixar separador
+Soltar separador
+Mudar para o separador
+Repor as permissões deste site
+Eliminar os dados deste site
+Aspeto
+Tema
+Automático
+Claro
+Escuro
+Cor de destaque
+Idioma
+Geral
+Reabrir separadores ao iniciar
+Instalar atualizações automaticamente
+Definir o Optimium como navegador predefinido
+Motor de pesquisa
+Palavras-passe e preenchimento automático
+Propor guardar palavras-passe
+Preencher formulários automaticamente
+Privacidade
+Bloquear anúncios e rastreadores
+Limpar dados de navegação
+Cookies e dados de sites
+Ficheiros em cache
+Palavras-passe guardadas
+Tudo
+Suspender separadores inativos
+Nunca
+Importar favoritos
+Iniciar sessão no Google
+Esta ação não pode ser anulada.
+Mostrar sites frequentes em novos separadores
+Favoritos adicionados:
 
 [de]
 Neuer Tab
@@ -207,6 +417,48 @@ Werbung und Tracker blockiert
 Blocker auf dieser Website deaktiviert
 Auf dieser Seite angewendete Regeln:
 Strg Umschalt
+Neues privates Fenster
+Privat
+Verlauf, Cookies und Formulardaten werden gelöscht, wenn Sie alle privaten Fenster schließen.
+Downloads
+Auf der Seite suchen
+Drucken
+Tab stummschalten
+Ton des Tabs einschalten
+Tab anheften
+Tab lösen
+Zum Tab wechseln
+Berechtigungen dieser Website zurücksetzen
+Daten dieser Website löschen
+Darstellung
+Design
+Automatisch
+Hell
+Dunkel
+Akzentfarbe
+Sprache
+Allgemein
+Tabs beim Start wieder öffnen
+Updates automatisch installieren
+Optimium als Standardbrowser festlegen
+Suchmaschine
+Passwörter und automatisches Ausfüllen
+Speichern von Passwörtern anbieten
+Formulare automatisch ausfüllen
+Datenschutz
+Werbung und Tracker blockieren
+Browserdaten löschen
+Cookies und Websitedaten
+Dateien im Cache
+Gespeicherte Passwörter
+Alles
+Inaktive Tabs in den Ruhezustand versetzen
+Nie
+Favoriten importieren
+Bei Google anmelden
+Dies kann nicht rückgängig gemacht werden.
+Häufig besuchte Websites in neuen Tabs anzeigen
+Hinzugefügte Favoriten:
 
 [it]
 Nuova scheda
@@ -242,6 +494,48 @@ Annunci e tracker bloccati
 Blocco disattivato su questo sito
 Regole applicate in questa pagina:
 Ctrl Maiusc
+Nuova finestra privata
+Privata
+Cronologia, cookie e dati dei moduli vengono eliminati alla chiusura di tutte le finestre private.
+Download
+Trova nella pagina
+Stampa
+Disattiva audio scheda
+Riattiva audio scheda
+Blocca scheda
+Sblocca scheda
+Passa alla scheda
+Reimposta le autorizzazioni di questo sito
+Elimina i dati di questo sito
+Aspetto
+Tema
+Automatico
+Chiaro
+Scuro
+Colore principale
+Lingua
+Generali
+Riapri le schede all'avvio
+Installa gli aggiornamenti automaticamente
+Imposta Optimium come browser predefinito
+Motore di ricerca
+Password e compilazione automatica
+Chiedi di salvare le password
+Compila i moduli automaticamente
+Privacy
+Blocca annunci e tracker
+Cancella dati di navigazione
+Cookie e dati dei siti
+File nella cache
+Password salvate
+Tutto
+Sospendi le schede inattive
+Mai
+Importa preferiti
+Accedi a Google
+L'operazione non può essere annullata.
+Mostra i siti frequenti nelle nuove schede
+Preferiti aggiunti:
 
 [nl]
 Nieuw tabblad
@@ -277,6 +571,48 @@ Advertenties en trackers geblokkeerd
 Blokkering uit op deze site
 Toegepaste regels op deze pagina:
 Ctrl Shift
+Nieuw privévenster
+Privé
+Geschiedenis, cookies en formuliergegevens worden verwijderd zodra je alle privévensters sluit.
+Downloads
+Zoeken op pagina
+Afdrukken
+Tabblad dempen
+Dempen van tabblad opheffen
+Tabblad vastmaken
+Tabblad losmaken
+Naar tabblad gaan
+Machtigingen van deze site herstellen
+Gegevens van deze site verwijderen
+Weergave
+Thema
+Automatisch
+Licht
+Donker
+Accentkleur
+Taal
+Algemeen
+Tabbladen opnieuw openen bij het starten
+Updates automatisch installeren
+Optimium instellen als standaardbrowser
+Zoekmachine
+Wachtwoorden en automatisch invullen
+Aanbieden om wachtwoorden op te slaan
+Formulieren automatisch invullen
+Privacy
+Advertenties en trackers blokkeren
+Browsegegevens wissen
+Cookies en sitegegevens
+Bestanden in cache
+Opgeslagen wachtwoorden
+Alles
+Inactieve tabbladen in slaapstand zetten
+Nooit
+Favorieten importeren
+Inloggen bij Google
+Dit kan niet ongedaan worden gemaakt.
+Vaak bezochte sites tonen op nieuwe tabbladen
+Toegevoegde favorieten:
 
 [pl]
 Nowa karta
@@ -312,6 +648,48 @@ Reklamy i elementy śledzące zablokowane
 Blokowanie wyłączone w tej witrynie
 Reguły zastosowane na tej stronie:
 Ctrl Shift
+Nowe okno prywatne
+Prywatne
+Historia, pliki cookie i dane formularzy są usuwane po zamknięciu wszystkich okien prywatnych.
+Pobrane pliki
+Znajdź na stronie
+Drukuj
+Wycisz kartę
+Wyłącz wyciszenie karty
+Przypnij kartę
+Odepnij kartę
+Przejdź do karty
+Zresetuj uprawnienia tej witryny
+Usuń dane tej witryny
+Wygląd
+Motyw
+Automatycznie
+Jasny
+Ciemny
+Kolor akcentu
+Język
+Ogólne
+Otwieraj karty ponownie przy uruchamianiu
+Instaluj aktualizacje automatycznie
+Ustaw Optimium jako domyślną przeglądarkę
+Wyszukiwarka
+Hasła i autouzupełnianie
+Proponuj zapisywanie haseł
+Wypełniaj formularze automatycznie
+Prywatność
+Blokuj reklamy i elementy śledzące
+Wyczyść dane przeglądania
+Pliki cookie i dane witryn
+Pliki w pamięci podręcznej
+Zapisane hasła
+Wszystko
+Usypiaj nieaktywne karty
+Nigdy
+Importuj ulubione
+Zaloguj się do Google
+Tej operacji nie można cofnąć.
+Pokazuj częste witryny na nowych kartach
+Dodane ulubione:
 
 [cs]
 Nová karta
@@ -347,6 +725,48 @@ Reklamy a sledování zablokovány
 Blokování je na tomto webu vypnuto
 Pravidla použitá na této stránce:
 Ctrl Shift
+Nové soukromé okno
+Soukromé
+Historie, soubory cookie a data formulářů se odstraní po zavření všech soukromých oken.
+Stahování
+Najít na stránce
+Tisk
+Ztlumit kartu
+Zrušit ztlumení karty
+Připnout kartu
+Odepnout kartu
+Přejít na kartu
+Obnovit oprávnění tohoto webu
+Odstranit data tohoto webu
+Vzhled
+Motiv
+Automaticky
+Světlý
+Tmavý
+Barva zvýraznění
+Jazyk
+Obecné
+Po spuštění znovu otevřít karty
+Instalovat aktualizace automaticky
+Nastavit Optimium jako výchozí prohlížeč
+Vyhledávač
+Hesla a automatické vyplňování
+Nabízet ukládání hesel
+Vyplňovat formuláře automaticky
+Soukromí
+Blokovat reklamy a sledování
+Vymazat údaje o prohlížení
+Soubory cookie a data webů
+Soubory v mezipaměti
+Uložená hesla
+Vše
+Uspávat neaktivní karty
+Nikdy
+Importovat oblíbené
+Přihlásit se ke Googlu
+Tuto akci nelze vrátit zpět.
+Zobrazovat časté weby na nových kartách
+Přidané oblíbené položky:
 
 [sk]
 Nová karta
@@ -382,6 +802,48 @@ Reklamy a sledovanie zablokované
 Blokovanie je na tejto stránke vypnuté
 Pravidlá použité na tejto stránke:
 Ctrl Shift
+Nové súkromné okno
+Súkromné
+História, súbory cookie a údaje formulárov sa odstránia po zatvorení všetkých súkromných okien.
+Stiahnuté súbory
+Hľadať na stránke
+Tlačiť
+Stlmiť kartu
+Zrušiť stlmenie karty
+Pripnúť kartu
+Odopnúť kartu
+Prejsť na kartu
+Obnoviť povolenia tejto stránky
+Odstrániť údaje tejto stránky
+Vzhľad
+Motív
+Automaticky
+Svetlý
+Tmavý
+Farba zvýraznenia
+Jazyk
+Všeobecné
+Po spustení znova otvoriť karty
+Inštalovať aktualizácie automaticky
+Nastaviť Optimium ako predvolený prehliadač
+Vyhľadávač
+Heslá a automatické dopĺňanie
+Ponúkať uloženie hesiel
+Vypĺňať formuláre automaticky
+Súkromie
+Blokovať reklamy a sledovanie
+Vymazať údaje prehliadania
+Súbory cookie a údaje stránok
+Súbory vo vyrovnávacej pamäti
+Uložené heslá
+Všetko
+Uspávať neaktívne karty
+Nikdy
+Importovať obľúbené
+Prihlásiť sa do Googlu
+Túto akciu nemožno vrátiť späť.
+Zobrazovať časté stránky na nových kartách
+Pridané obľúbené položky:
 
 [hu]
 Új lap
@@ -417,6 +879,48 @@ Hirdetések és nyomkövetők letiltva
 A blokkoló ki van kapcsolva ezen a webhelyen
 Az oldalon alkalmazott szabályok:
 Ctrl Shift
+Új privát ablak
+Privát
+Az előzmények, a cookie-k és az űrlapadatok törlődnek, amikor minden privát ablakot bezár.
+Letöltések
+Keresés az oldalon
+Nyomtatás
+Lap némítása
+Lap némításának feloldása
+Lap rögzítése
+Lap rögzítésének feloldása
+Váltás a lapra
+A webhely engedélyeinek visszaállítása
+A webhely adatainak törlése
+Megjelenés
+Téma
+Automatikus
+Világos
+Sötét
+Kiemelőszín
+Nyelv
+Általános
+Lapok újranyitása indításkor
+Frissítések automatikus telepítése
+Az Optimium beállítása alapértelmezett böngészőként
+Keresőmotor
+Jelszavak és automatikus kitöltés
+Jelszavak mentésének felajánlása
+Űrlapok automatikus kitöltése
+Adatvédelem
+Hirdetések és nyomkövetők letiltása
+Böngészési adatok törlése
+Cookie-k és webhelyadatok
+Gyorsítótárazott fájlok
+Mentett jelszavak
+Minden
+Inaktív lapok altatása
+Soha
+Kedvencek importálása
+Bejelentkezés a Google-ba
+Ez nem vonható vissza.
+Gyakori webhelyek megjelenítése az új lapokon
+Hozzáadott kedvencek:
 
 [ro]
 Filă nouă
@@ -452,6 +956,48 @@ Reclame și elemente de urmărire blocate
 Blocare dezactivată pe acest site
 Reguli aplicate pe această pagină:
 Ctrl Shift
+Fereastră privată nouă
+Privat
+Istoricul, modulele cookie și datele din formulare se șterg când închizi toate ferestrele private.
+Descărcări
+Găsește în pagină
+Tipărește
+Dezactivează sunetul filei
+Activează sunetul filei
+Fixează fila
+Anulează fixarea filei
+Comută la filă
+Resetează permisiunile acestui site
+Șterge datele acestui site
+Aspect
+Temă
+Automat
+Luminos
+Întunecat
+Culoare de accent
+Limbă
+General
+Redeschide filele la pornire
+Instalează actualizările automat
+Setează Optimium ca browser implicit
+Motor de căutare
+Parole și completare automată
+Oferă salvarea parolelor
+Completează formularele automat
+Confidențialitate
+Blochează reclamele și urmărirea
+Șterge datele de navigare
+Module cookie și date ale site-urilor
+Fișiere din cache
+Parole salvate
+Tot
+Suspendă filele inactive
+Niciodată
+Importă preferințe
+Conectează-te la Google
+Acțiunea nu poate fi anulată.
+Afișează site-urile frecvente în filele noi
+Preferințe adăugate:
 
 [sv]
 Ny flik
@@ -487,6 +1033,48 @@ Annonser och spårare blockerade
 Blockering avstängd på den här webbplatsen
 Regler som tillämpats på sidan:
 Ctrl Skift
+Nytt privat fönster
+Privat
+Historik, cookies och formulärdata tas bort när du stänger alla privata fönster.
+Nedladdningar
+Sök på sidan
+Skriv ut
+Stäng av ljudet på fliken
+Slå på ljudet på fliken
+Fäst flik
+Lossa flik
+Växla till fliken
+Återställ webbplatsens behörigheter
+Ta bort webbplatsens data
+Utseende
+Tema
+Automatiskt
+Ljust
+Mörkt
+Accentfärg
+Språk
+Allmänt
+Öppna flikar igen vid start
+Installera uppdateringar automatiskt
+Gör Optimium till standardwebbläsare
+Sökmotor
+Lösenord och autofyll
+Erbjud att spara lösenord
+Fyll i formulär automatiskt
+Integritet
+Blockera annonser och spårare
+Rensa webbinformation
+Cookies och webbplatsdata
+Cachade filer
+Sparade lösenord
+Allt
+Försätt inaktiva flikar i viloläge
+Aldrig
+Importera favoriter
+Logga in på Google
+Detta kan inte ångras.
+Visa ofta besökta webbplatser på nya flikar
+Tillagda favoriter:
 
 [da]
 Ny fane
@@ -522,6 +1110,48 @@ Annoncer og trackere blokeret
 Blokering slået fra på dette websted
 Regler anvendt på denne side:
 Ctrl Skift
+Nyt privat vindue
+Privat
+Historik, cookies og formulardata slettes, når du lukker alle private vinduer.
+Downloads
+Find på siden
+Udskriv
+Slå lyden fra på fanen
+Slå lyden til på fanen
+Fastgør fane
+Frigør fane
+Skift til fanen
+Nulstil webstedets tilladelser
+Slet webstedets data
+Udseende
+Tema
+Automatisk
+Lyst
+Mørkt
+Accentfarve
+Sprog
+Generelt
+Genåbn faner ved start
+Installer opdateringer automatisk
+Gør Optimium til standardbrowser
+Søgemaskine
+Adgangskoder og autofyld
+Tilbyd at gemme adgangskoder
+Udfyld formularer automatisk
+Privatliv
+Bloker annoncer og trackere
+Ryd browserdata
+Cookies og webstedsdata
+Cachelagrede filer
+Gemte adgangskoder
+Alt
+Sæt inaktive faner i dvale
+Aldrig
+Importér favoritter
+Log ind på Google
+Dette kan ikke fortrydes.
+Vis ofte besøgte websteder på nye faner
+Tilføjede favoritter:
 
 [nb]
 Ny fane
@@ -557,6 +1187,48 @@ Annonser og sporere blokkert
 Blokkering er av på dette nettstedet
 Regler brukt på denne siden:
 Ctrl Skift
+Nytt privat vindu
+Privat
+Historikk, informasjonskapsler og skjemadata slettes når du lukker alle private vinduer.
+Nedlastinger
+Finn på siden
+Skriv ut
+Slå av lyden på fanen
+Slå på lyden på fanen
+Fest fane
+Løsne fane
+Bytt til fanen
+Tilbakestill nettstedets tillatelser
+Slett nettstedets data
+Utseende
+Tema
+Automatisk
+Lyst
+Mørkt
+Aksentfarge
+Språk
+Generelt
+Åpne faner på nytt ved oppstart
+Installer oppdateringer automatisk
+Gjør Optimium til standardnettleser
+Søkemotor
+Passord og autofyll
+Tilby å lagre passord
+Fyll ut skjemaer automatisk
+Personvern
+Blokker annonser og sporere
+Slett nettleserdata
+Informasjonskapsler og nettstedsdata
+Bufrede filer
+Lagrede passord
+Alt
+Sett inaktive faner i dvale
+Aldri
+Importer favoritter
+Logg på Google
+Dette kan ikke angres.
+Vis ofte besøkte nettsteder på nye faner
+Favoritter lagt til:
 
 [fi]
 Uusi välilehti
@@ -592,6 +1264,48 @@ Mainokset ja seuranta estetty
 Esto pois käytöstä tällä sivustolla
 Tällä sivulla käytetyt säännöt:
 Ctrl Vaihto
+Uusi yksityinen ikkuna
+Yksityinen
+Historia, evästeet ja lomaketiedot poistetaan, kun suljet kaikki yksityiset ikkunat.
+Lataukset
+Etsi sivulta
+Tulosta
+Mykistä välilehti
+Poista välilehden mykistys
+Kiinnitä välilehti
+Irrota välilehti
+Siirry välilehteen
+Palauta sivuston käyttöoikeudet
+Poista sivuston tiedot
+Ulkoasu
+Teema
+Automaattinen
+Vaalea
+Tumma
+Korostusväri
+Kieli
+Yleiset
+Avaa välilehdet uudelleen käynnistettäessä
+Asenna päivitykset automaattisesti
+Aseta Optimium oletusselaimeksi
+Hakukone
+Salasanat ja automaattinen täyttö
+Tarjoa salasanojen tallennusta
+Täytä lomakkeet automaattisesti
+Tietosuoja
+Estä mainokset ja seuranta
+Poista selaustiedot
+Evästeet ja sivustojen tiedot
+Välimuistin tiedostot
+Tallennetut salasanat
+Kaikki
+Aseta käyttämättömät välilehdet lepotilaan
+Ei koskaan
+Tuo suosikit
+Kirjaudu Googleen
+Tätä ei voi kumota.
+Näytä usein käytetyt sivustot uusissa välilehdissä
+Lisätyt suosikit:
 
 [el]
 Νέα καρτέλα
@@ -627,6 +1341,48 @@ Ctrl Vaihto
 Ο αποκλεισμός είναι ανενεργός σε αυτόν τον ιστότοπο
 Κανόνες που εφαρμόστηκαν στη σελίδα:
 Ctrl Shift
+Νέο ιδιωτικό παράθυρο
+Ιδιωτικό
+Το ιστορικό, τα cookie και τα δεδομένα φορμών διαγράφονται όταν κλείσετε όλα τα ιδιωτικά παράθυρα.
+Λήψεις
+Εύρεση στη σελίδα
+Εκτύπωση
+Σίγαση καρτέλας
+Κατάργηση σίγασης καρτέλας
+Καρφίτσωμα καρτέλας
+Ξεκαρφίτσωμα καρτέλας
+Μετάβαση στην καρτέλα
+Επαναφορά δικαιωμάτων αυτού του ιστότοπου
+Διαγραφή δεδομένων αυτού του ιστότοπου
+Εμφάνιση
+Θέμα
+Αυτόματο
+Φωτεινό
+Σκούρο
+Χρώμα έμφασης
+Γλώσσα
+Γενικά
+Άνοιγμα ξανά των καρτελών κατά την εκκίνηση
+Αυτόματη εγκατάσταση ενημερώσεων
+Ορισμός του Optimium ως προεπιλεγμένου προγράμματος περιήγησης
+Μηχανή αναζήτησης
+Κωδικοί πρόσβασης και αυτόματη συμπλήρωση
+Πρόταση αποθήκευσης κωδικών πρόσβασης
+Αυτόματη συμπλήρωση φορμών
+Απόρρητο
+Αποκλεισμός διαφημίσεων και παρακολούθησης
+Εκκαθάριση δεδομένων περιήγησης
+Cookie και δεδομένα ιστότοπων
+Αρχεία προσωρινής μνήμης
+Αποθηκευμένοι κωδικοί πρόσβασης
+Όλα
+Αναστολή ανενεργών καρτελών
+Ποτέ
+Εισαγωγή αγαπημένων
+Σύνδεση στο Google
+Η ενέργεια δεν αναιρείται.
+Εμφάνιση συχνών ιστότοπων στις νέες καρτέλες
+Αγαπημένα που προστέθηκαν:
 
 [tr]
 Yeni sekme
@@ -662,6 +1418,48 @@ Reklamlar ve izleyiciler engellendi
 Engelleyici bu sitede kapalı
 Bu sayfada uygulanan kurallar:
 Ctrl Shift
+Yeni gizli pencere
+Gizli
+Tüm gizli pencereleri kapattığınızda geçmiş, çerezler ve form verileri silinir.
+İndirilenler
+Sayfada bul
+Yazdır
+Sekmenin sesini kapat
+Sekmenin sesini aç
+Sekmeyi sabitle
+Sekmenin sabitlemesini kaldır
+Sekmeye geç
+Bu sitenin izinlerini sıfırla
+Bu sitenin verilerini sil
+Görünüm
+Tema
+Otomatik
+Açık
+Koyu
+Vurgu rengi
+Dil
+Genel
+Başlangıçta sekmeleri yeniden aç
+Güncellemeleri otomatik yükle
+Optimium'u varsayılan tarayıcı yap
+Arama motoru
+Parolalar ve otomatik doldurma
+Parolaları kaydetmeyi öner
+Formları otomatik doldur
+Gizlilik
+Reklamları ve izleyicileri engelle
+Tarama verilerini temizle
+Çerezler ve site verileri
+Önbellekteki dosyalar
+Kayıtlı parolalar
+Her şey
+Etkin olmayan sekmeleri uyku moduna al
+Hiçbir zaman
+Sık kullanılanları içe aktar
+Google'da oturum aç
+Bu işlem geri alınamaz.
+Yeni sekmelerde sık ziyaret edilen siteleri göster
+Eklenen sık kullanılanlar:
 
 [ru]
 Новая вкладка
@@ -697,6 +1495,48 @@ Ctrl Shift
 Блокировка отключена на этом сайте
 Правил применено на этой странице:
 Ctrl Shift
+Новое приватное окно
+Приватный режим
+История, файлы cookie и данные форм удаляются, когда вы закрываете все приватные окна.
+Загрузки
+Найти на странице
+Печать
+Выключить звук вкладки
+Включить звук вкладки
+Закрепить вкладку
+Открепить вкладку
+Перейти на вкладку
+Сбросить разрешения этого сайта
+Удалить данные этого сайта
+Внешний вид
+Тема
+Автоматически
+Светлая
+Тёмная
+Цвет акцента
+Язык
+Общие
+Открывать прежние вкладки при запуске
+Устанавливать обновления автоматически
+Сделать Optimium браузером по умолчанию
+Поисковая система
+Пароли и автозаполнение
+Предлагать сохранение паролей
+Заполнять формы автоматически
+Конфиденциальность
+Блокировать рекламу и трекеры
+Очистить данные браузера
+Файлы cookie и данные сайтов
+Файлы в кэше
+Сохранённые пароли
+Всё
+Усыплять неактивные вкладки
+Никогда
+Импортировать избранное
+Войти в Google
+Это действие нельзя отменить.
+Показывать частые сайты в новых вкладках
+Добавлено в избранное:
 
 [uk]
 Нова вкладка
@@ -732,6 +1572,48 @@ Ctrl Shift
 Блокування вимкнено на цьому сайті
 Правил застосовано на цій сторінці:
 Ctrl Shift
+Нове приватне вікно
+Приватний режим
+Історія, файли cookie та дані форм видаляються, коли ви закриваєте всі приватні вікна.
+Завантаження
+Знайти на сторінці
+Друк
+Вимкнути звук вкладки
+Увімкнути звук вкладки
+Закріпити вкладку
+Відкріпити вкладку
+Перейти на вкладку
+Скинути дозволи цього сайту
+Видалити дані цього сайту
+Вигляд
+Тема
+Автоматично
+Світла
+Темна
+Колір акценту
+Мова
+Загальні
+Відкривати попередні вкладки під час запуску
+Установлювати оновлення автоматично
+Зробити Optimium браузером за умовчанням
+Пошукова система
+Паролі та автозаповнення
+Пропонувати збереження паролів
+Заповнювати форми автоматично
+Конфіденційність
+Блокувати рекламу й трекери
+Очистити дані браузера
+Файли cookie та дані сайтів
+Файли в кеші
+Збережені паролі
+Усе
+Присипляти неактивні вкладки
+Ніколи
+Імпортувати вибране
+Увійти в Google
+Цю дію не можна скасувати.
+Показувати часті сайти в нових вкладках
+Додано до вибраного:
 
 [ar]
 علامة تبويب جديدة
@@ -767,6 +1649,48 @@ Ctrl Shift
 الحظر متوقف على هذا الموقع
 القواعد المطبقة على هذه الصفحة:
 Ctrl Shift
+نافذة خاصة جديدة
+خاص
+يتم حذف السجل وملفات تعريف الارتباط وبيانات النماذج عند إغلاق جميع النوافذ الخاصة.
+التنزيلات
+بحث في الصفحة
+طباعة
+كتم صوت علامة التبويب
+إلغاء كتم صوت علامة التبويب
+تثبيت علامة التبويب
+إلغاء تثبيت علامة التبويب
+الانتقال إلى علامة التبويب
+إعادة تعيين أذونات هذا الموقع
+حذف بيانات هذا الموقع
+المظهر
+السمة
+تلقائي
+فاتح
+داكن
+لون التمييز
+اللغة
+عام
+إعادة فتح علامات التبويب عند بدء التشغيل
+تثبيت التحديثات تلقائيًا
+تعيين Optimium كمتصفح افتراضي
+محرك البحث
+كلمات المرور والملء التلقائي
+عرض حفظ كلمات المرور
+ملء النماذج تلقائيًا
+الخصوصية
+حظر الإعلانات وأدوات التتبع
+محو بيانات التصفح
+ملفات تعريف الارتباط وبيانات المواقع
+الملفات المخزنة مؤقتًا
+كلمات المرور المحفوظة
+الكل
+وضع علامات التبويب غير النشطة في السكون
+أبدًا
+استيراد المفضلة
+تسجيل الدخول إلى Google
+لا يمكن التراجع عن هذا الإجراء.
+عرض المواقع المتكررة في علامات التبويب الجديدة
+المفضلة المضافة:
 
 [he]
 כרטיסייה חדשה
@@ -802,6 +1726,48 @@ Ctrl Shift
 החסימה כבויה באתר זה
 כללים שהוחלו בדף זה:
 Ctrl Shift
+חלון פרטי חדש
+פרטי
+ההיסטוריה, קובצי ה-Cookie ונתוני הטפסים נמחקים כשסוגרים את כל החלונות הפרטיים.
+הורדות
+חיפוש בדף
+הדפסה
+השתקת הכרטיסייה
+ביטול השתקת הכרטיסייה
+הצמדת הכרטיסייה
+ביטול הצמדת הכרטיסייה
+מעבר לכרטיסייה
+איפוס ההרשאות של אתר זה
+מחיקת הנתונים של אתר זה
+מראה
+ערכת נושא
+אוטומטי
+בהיר
+כהה
+צבע הדגשה
+שפה
+כללי
+פתיחה מחדש של הכרטיסיות בהפעלה
+התקנת עדכונים אוטומטית
+הגדרת Optimium כדפדפן ברירת המחדל
+מנוע חיפוש
+סיסמאות ומילוי אוטומטי
+הצעה לשמור סיסמאות
+מילוי טפסים אוטומטי
+פרטיות
+חסימת פרסומות ומעקב
+ניקוי נתוני גלישה
+קובצי Cookie ונתוני אתרים
+קבצים במטמון
+סיסמאות שמורות
+הכול
+הרדמת כרטיסיות לא פעילות
+אף פעם
+ייבוא מועדפים
+כניסה ל-Google
+לא ניתן לבטל פעולה זו.
+הצגת אתרים נפוצים בכרטיסיות חדשות
+מועדפים שנוספו:
 
 [hi]
 नया टैब
@@ -837,6 +1803,48 @@ Optimium का पूरा इतिहास मिटाएँ?
 इस साइट पर ब्लॉकर बंद है
 इस पेज पर लागू नियम:
 Ctrl Shift
+नई निजी विंडो
+निजी
+सभी निजी विंडो बंद करने पर इतिहास, कुकी और फ़ॉर्म डेटा मिटा दिए जाते हैं।
+डाउनलोड
+पेज में खोजें
+प्रिंट करें
+टैब म्यूट करें
+टैब अनम्यूट करें
+टैब पिन करें
+टैब अनपिन करें
+टैब पर जाएँ
+इस साइट की अनुमतियाँ रीसेट करें
+इस साइट का डेटा मिटाएँ
+दिखावट
+थीम
+अपने आप
+हल्का
+गहरा
+एक्सेंट रंग
+भाषा
+सामान्य
+शुरू होने पर टैब फिर से खोलें
+अपडेट अपने आप इंस्टॉल करें
+Optimium को डिफ़ॉल्ट ब्राउज़र बनाएँ
+खोज इंजन
+पासवर्ड और ऑटोफ़िल
+पासवर्ड सेव करने की पेशकश करें
+फ़ॉर्म अपने आप भरें
+निजता
+विज्ञापन और ट्रैकर ब्लॉक करें
+ब्राउज़िंग डेटा मिटाएँ
+कुकी और साइट डेटा
+कैश की गई फ़ाइलें
+सेव किए गए पासवर्ड
+सब कुछ
+निष्क्रिय टैब को स्लीप में डालें
+कभी नहीं
+पसंदीदा इंपोर्ट करें
+Google में साइन इन करें
+इसे वापस नहीं लाया जा सकता।
+नए टैब पर अक्सर देखी जाने वाली साइटें दिखाएँ
+जोड़े गए पसंदीदा:
 
 [id]
 Tab baru
@@ -872,6 +1880,48 @@ Iklan dan pelacak diblokir
 Pemblokir nonaktif di situs ini
 Aturan yang diterapkan di halaman ini:
 Ctrl Shift
+Jendela pribadi baru
+Pribadi
+Riwayat, cookie, dan data formulir dihapus saat Anda menutup semua jendela pribadi.
+Unduhan
+Cari di halaman
+Cetak
+Bisukan tab
+Bunyikan tab
+Sematkan tab
+Lepas sematan tab
+Beralih ke tab
+Atur ulang izin situs ini
+Hapus data situs ini
+Tampilan
+Tema
+Otomatis
+Terang
+Gelap
+Warna aksen
+Bahasa
+Umum
+Buka kembali tab saat memulai
+Pasang pembaruan secara otomatis
+Jadikan Optimium browser default
+Mesin pencari
+Sandi dan isi otomatis
+Tawarkan untuk menyimpan sandi
+Isi formulir secara otomatis
+Privasi
+Blokir iklan dan pelacak
+Hapus data penjelajahan
+Cookie dan data situs
+File dalam cache
+Sandi tersimpan
+Semuanya
+Tidurkan tab yang tidak aktif
+Jangan pernah
+Impor favorit
+Login ke Google
+Tindakan ini tidak dapat dibatalkan.
+Tampilkan situs yang sering dikunjungi di tab baru
+Favorit ditambahkan:
 
 [vi]
 Thẻ mới
@@ -907,6 +1957,48 @@ Không có trang web nào đang mở
 Đã tắt chặn trên trang web này
 Quy tắc áp dụng trên trang này:
 Ctrl Shift
+Cửa sổ riêng tư mới
+Riêng tư
+Lịch sử, cookie và dữ liệu biểu mẫu bị xóa khi bạn đóng tất cả cửa sổ riêng tư.
+Tệp đã tải xuống
+Tìm trong trang
+In
+Tắt tiếng thẻ
+Bật tiếng thẻ
+Ghim thẻ
+Bỏ ghim thẻ
+Chuyển đến thẻ
+Đặt lại quyền của trang web này
+Xóa dữ liệu của trang web này
+Giao diện
+Chủ đề
+Tự động
+Sáng
+Tối
+Màu nhấn
+Ngôn ngữ
+Chung
+Mở lại các thẻ khi khởi động
+Tự động cài đặt bản cập nhật
+Đặt Optimium làm trình duyệt mặc định
+Công cụ tìm kiếm
+Mật khẩu và tự động điền
+Đề nghị lưu mật khẩu
+Tự động điền biểu mẫu
+Quyền riêng tư
+Chặn quảng cáo và trình theo dõi
+Xóa dữ liệu duyệt web
+Cookie và dữ liệu trang web
+Tệp trong bộ nhớ đệm
+Mật khẩu đã lưu
+Tất cả
+Cho thẻ không hoạt động ngủ
+Không bao giờ
+Nhập mục yêu thích
+Đăng nhập vào Google
+Không thể hoàn tác thao tác này.
+Hiện các trang web thường truy cập trên thẻ mới
+Mục yêu thích đã thêm:
 
 [th]
 แท็บใหม่
@@ -942,6 +2034,48 @@ Ctrl Shift
 ปิดการบล็อกในเว็บไซต์นี้
 กฎที่ใช้ในหน้านี้:
 Ctrl Shift
+หน้าต่างส่วนตัวใหม่
+ส่วนตัว
+ประวัติ คุกกี้ และข้อมูลแบบฟอร์มจะถูกลบเมื่อคุณปิดหน้าต่างส่วนตัวทั้งหมด
+ดาวน์โหลด
+ค้นหาในหน้า
+พิมพ์
+ปิดเสียงแท็บ
+เปิดเสียงแท็บ
+ปักหมุดแท็บ
+เลิกปักหมุดแท็บ
+สลับไปที่แท็บ
+รีเซ็ตสิทธิ์ของเว็บไซต์นี้
+ลบข้อมูลของเว็บไซต์นี้
+ลักษณะที่ปรากฏ
+ธีม
+อัตโนมัติ
+สว่าง
+มืด
+สีเน้น
+ภาษา
+ทั่วไป
+เปิดแท็บเดิมเมื่อเริ่มต้น
+ติดตั้งอัปเดตโดยอัตโนมัติ
+ตั้ง Optimium เป็นเบราว์เซอร์เริ่มต้น
+เครื่องมือค้นหา
+รหัสผ่านและการป้อนอัตโนมัติ
+เสนอให้บันทึกรหัสผ่าน
+กรอกแบบฟอร์มโดยอัตโนมัติ
+ความเป็นส่วนตัว
+บล็อกโฆษณาและตัวติดตาม
+ล้างข้อมูลการท่องเว็บ
+คุกกี้และข้อมูลเว็บไซต์
+ไฟล์ในแคช
+รหัสผ่านที่บันทึกไว้
+ทั้งหมด
+พักแท็บที่ไม่ได้ใช้งาน
+ไม่เลย
+นำเข้ารายการโปรด
+ลงชื่อเข้าใช้ Google
+การดำเนินการนี้ย้อนกลับไม่ได้
+แสดงเว็บไซต์ที่เข้าบ่อยในแท็บใหม่
+รายการโปรดที่เพิ่ม:
 
 [ja]
 新しいタブ
@@ -977,6 +2111,48 @@ Optimium の履歴をすべて消去しますか?
 このサイトではブロックがオフです
 このページに適用されたルール:
 Ctrl Shift
+新しいプライベート ウィンドウ
+プライベート
+すべてのプライベート ウィンドウを閉じると、履歴、Cookie、フォームのデータが削除されます。
+ダウンロード
+ページ内を検索
+印刷
+タブをミュート
+タブのミュートを解除
+タブをピン留め
+タブのピン留めを外す
+タブに切り替える
+このサイトの権限をリセット
+このサイトのデータを削除
+外観
+テーマ
+自動
+ライト
+ダーク
+アクセント カラー
+言語
+全般
+起動時に前回のタブを開く
+更新を自動的にインストール
+Optimium を既定のブラウザーにする
+検索エンジン
+パスワードと自動入力
+パスワードの保存を提案する
+フォームに自動入力する
+プライバシー
+広告とトラッカーをブロック
+閲覧データを消去
+Cookie とサイトのデータ
+キャッシュされたファイル
+保存したパスワード
+すべて
+使っていないタブをスリープ
+しない
+お気に入りをインポート
+Google にログイン
+この操作は元に戻せません。
+新しいタブによく使うサイトを表示
+追加したお気に入り:
 
 [ko]
 새 탭
@@ -1012,6 +2188,48 @@ Optimium 방문 기록을 모두 지울까요?
 이 사이트에서 차단 꺼짐
 이 페이지에 적용된 규칙:
 Ctrl Shift
+새 비공개 창
+비공개
+모든 비공개 창을 닫으면 방문 기록, 쿠키 및 양식 데이터가 삭제됩니다.
+다운로드
+페이지에서 찾기
+인쇄
+탭 음소거
+탭 음소거 해제
+탭 고정
+탭 고정 해제
+탭으로 전환
+이 사이트의 권한 재설정
+이 사이트의 데이터 삭제
+모양
+테마
+자동
+밝게
+어둡게
+강조 색
+언어
+일반
+시작할 때 탭 다시 열기
+업데이트 자동 설치
+Optimium을 기본 브라우저로 설정
+검색 엔진
+비밀번호 및 자동 완성
+비밀번호 저장 제안
+양식 자동 입력
+개인 정보 보호
+광고 및 추적기 차단
+인터넷 사용 기록 삭제
+쿠키 및 사이트 데이터
+캐시된 파일
+저장된 비밀번호
+전체
+비활성 탭을 절전 모드로 전환
+안 함
+즐겨찾기 가져오기
+Google에 로그인
+이 작업은 취소할 수 없습니다.
+새 탭에 자주 가는 사이트 표시
+추가된 즐겨찾기:
 
 [zh-Hans]
 新建标签页
@@ -1047,6 +2265,48 @@ Ctrl Shift
 已在此网站关闭拦截
 此页面应用的规则数:
 Ctrl Shift
+新建隐私窗口
+隐私
+关闭所有隐私窗口后，历史记录、Cookie 和表单数据将被删除。
+下载
+在页面中查找
+打印
+将标签页静音
+取消标签页静音
+固定标签页
+取消固定标签页
+切换到标签页
+重置此网站的权限
+删除此网站的数据
+外观
+主题
+自动
+浅色
+深色
+主题色
+语言
+常规
+启动时重新打开标签页
+自动安装更新
+将 Optimium 设为默认浏览器
+搜索引擎
+密码和自动填充
+提示保存密码
+自动填写表单
+隐私
+拦截广告和跟踪器
+清除浏览数据
+Cookie 和网站数据
+缓存文件
+已保存的密码
+全部
+让不活动的标签页休眠
+从不
+导入收藏夹
+登录 Google
+此操作无法撤消。
+在新标签页中显示常用网站
+已添加的收藏:
 
 [zh-Hant]
 新分頁
@@ -1082,3 +2342,45 @@ Ctrl Shift
 已在此網站關閉封鎖
 此頁面套用的規則數:
 Ctrl Shift
+新增私密視窗
+私密
+關閉所有私密視窗後，歷史記錄、Cookie 和表單資料都會刪除。
+下載
+在頁面中尋找
+列印
+將分頁設為靜音
+取消分頁靜音
+固定分頁
+取消固定分頁
+切換到分頁
+重設此網站的權限
+刪除此網站的資料
+外觀
+主題
+自動
+淺色
+深色
+強調色
+語言
+一般
+啟動時重新開啟分頁
+自動安裝更新
+將 Optimium 設為預設瀏覽器
+搜尋引擎
+密碼和自動填入
+提示儲存密碼
+自動填寫表單
+隱私權
+封鎖廣告和追蹤器
+清除瀏覽資料
+Cookie 和網站資料
+快取檔案
+已儲存的密碼
+全部
+讓非使用中的分頁休眠
+永不
+匯入我的最愛
+登入 Google
+此動作無法復原。
+在新分頁顯示常用網站
+已新增的我的最愛:

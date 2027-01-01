@@ -14,6 +14,12 @@ pub struct Config {
     pub restore: bool,
     pub updates: bool,
     pub language: String,
+    pub passwords: bool,
+    pub fill: bool,
+    /// Sites fréquents sur les nouveaux onglets.
+    pub top: bool,
+    /// Sites que l'utilisateur a retirés des sites fréquents.
+    pub hidden: Vec<String>,
 }
 
 pub fn data_dir() -> PathBuf {
@@ -32,6 +38,38 @@ pub fn file(dir: &Path) -> PathBuf {
     if old.is_file() { old } else { dir.join("settings.json") }
 }
 
+/// Thème choisi, ou rien pour suivre Windows.
+pub fn dark(theme: &str) -> Option<bool> {
+    match theme {
+        "dark" | "sombre" => Some(true),
+        "light" | "clair" => Some(false),
+        _ => None,
+    }
+}
+
+const OLD_NAMES: [(&str, &str); 6] = [
+    ("search", "recherche"),
+    ("ad_blocker", "bloqueur"),
+    ("restore_tabs", "restaurer_onglets"),
+    ("auto_update", "mises_a_jour"),
+    ("sleep_minutes", "veille_minutes"),
+    ("never_sleep", "jamais_en_veille"),
+];
+
+/// Modifie un réglage en gardant le reste du fichier. Un fichier illisible n'est jamais écrasé.
+pub fn set(dir: &Path, key: &str, v: Value) -> bool {
+    let path = file(dir);
+    let text = std::fs::read_to_string(&path).unwrap_or_else(|_| "{}".into());
+    let Ok(Value::Object(mut all)) = serde_json::from_str(text.trim_start_matches('\u{feff}')) else { return false };
+    if let Some(old) = OLD_NAMES.iter().find(|n| n.0 == key) {
+        all.remove(old.1);
+    }
+    all.insert(key.into(), v);
+    let text = serde_json::to_string_pretty(&Value::Object(all)).unwrap_or_default();
+    let tmp = path.with_extension("tmp");
+    std::fs::write(&tmp, text).is_ok() && std::fs::rename(&tmp, &path).is_ok()
+}
+
 pub fn load(dir: &Path) -> Config {
     let file = file(dir);
     let text = std::fs::read_to_string(&file).ok();
@@ -44,6 +82,9 @@ pub fn load(dir: &Path) -> Config {
             "ad_blocker": true,
             "restore_tabs": true,
             "auto_update": true,
+            "save_passwords": true,
+            "autofill": true,
+            "top_sites": true,
             "sleep_minutes": 5,
             "never_sleep": ["web.whatsapp.com", "discord.com"]
         });
@@ -59,6 +100,13 @@ fn parse(text: &str) -> Config {
     let s = |k: &str, d: &str| v[k].as_str().unwrap_or(d).to_string();
     let search = get("search", "recherche").as_str().unwrap_or("").to_string();
     Config {
+        passwords: v["save_passwords"].as_bool().unwrap_or(true),
+        fill: v["autofill"].as_bool().unwrap_or(true),
+        top: v["top_sites"].as_bool().unwrap_or(true),
+        hidden: v["hidden_sites"]
+            .as_array()
+            .map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect())
+            .unwrap_or_default(),
         language: s("language", "auto"),
         theme: s("theme", "auto"),
         accent: u32::from_str_radix(s("accent", "").trim_start_matches('#'), 16).unwrap_or(0x3FC6A0) & 0xFFFFFF,
@@ -87,10 +135,33 @@ pub fn host_matches(url: &str, site: &str) -> bool {
     h == site || h.strip_suffix(site).is_some_and(|p| p.ends_with('.'))
 }
 
+/// « !yt chats » cherche directement sur un site ; un raccourci inconnu part au moteur de recherche.
+const BANGS: [(&str, &str); 10] = [
+    ("!g", "https://www.google.com/search?q=%s"),
+    ("!gi", "https://www.google.com/search?udm=2&q=%s"),
+    ("!m", "https://www.google.com/maps/search/%s"),
+    ("!b", "https://www.bing.com/search?q=%s"),
+    ("!br", "https://search.brave.com/search?q=%s"),
+    ("!ddg", "https://duckduckgo.com/?q=%s"),
+    ("!yt", "https://www.youtube.com/results?search_query=%s"),
+    ("!gh", "https://github.com/search?q=%s"),
+    ("!r", "https://www.reddit.com/search/?q=%s"),
+    ("!w", "https://%l.wikipedia.org/w/index.php?search=%s"),
+];
+
 /// Transforme ce que l'utilisateur tape en adresse, ou en recherche.
 pub fn to_url(input: &str, search: &str) -> String {
     let t = input.trim();
+    if let Some((k, rest)) = t.split_once(' ').filter(|x| x.0.starts_with('!') && !x.1.trim().is_empty())
+        && let Some(b) = BANGS.iter().find(|b| b.0.eq_ignore_ascii_case(k))
+    {
+        let lang = crate::lang::code().split('-').next().unwrap_or("en");
+        return b.1.replace("%l", if lang == "nb" { "no" } else { lang }).replace("%s", &encode(rest.trim()));
+    }
     let low = t.to_lowercase();
+    if crate::state::is_native(&low) {
+        return low;
+    }
     if ["http://", "https://", "file://", "chrome-extension://", "edge://", "about:", "view-source:", "data:"]
         .iter()
         .any(|p| low.starts_with(p))
@@ -123,6 +194,10 @@ pub fn to_url(input: &str, search: &str) -> String {
             }
         }
     }
+    search.replace("%s", &encode(t))
+}
+
+fn encode(t: &str) -> String {
     let mut q = String::new();
     for c in t.bytes() {
         if c.is_ascii_alphanumeric() || b"-_.~".contains(&c) {
@@ -131,13 +206,28 @@ pub fn to_url(input: &str, search: &str) -> String {
             q.push_str(&format!("%{c:02X}"))
         }
     }
-    search.replace("%s", &q)
+    q
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     const S: &str = "https://s/?q=%s";
+
+    #[test]
+    fn reglage_modifie() {
+        let d = std::env::temp_dir().join(format!("optimium-regl-{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&d);
+        std::fs::write(d.join("reglages.json"), r##"{"bloqueur":true,"accent":"#112233","inconnu":[1]}"##).unwrap();
+        assert!(set(&d, "ad_blocker", json!(false)));
+        let c = load(&d);
+        assert!(!c.blocker && c.accent == 0x112233);
+        assert!(std::fs::read_to_string(d.join("reglages.json")).unwrap().contains("inconnu"));
+        std::fs::write(d.join("reglages.json"), "{oups").unwrap();
+        assert!(!set(&d, "ad_blocker", json!(true)));
+        assert_eq!(std::fs::read_to_string(d.join("reglages.json")).unwrap(), "{oups");
+        let _ = std::fs::remove_dir_all(&d);
+    }
 
     #[test]
     fn anciens_reglages() {
@@ -156,6 +246,7 @@ mod tests {
             ("localhost:3000/x", "http://localhost:3000/x"),
             ("192.168.1.1", "http://192.168.1.1"),
             ("http://a", "http://a"),
+            ("optimium:settings", "optimium:settings"),
             ("café.fr", "https://café.fr"),
             (r"C:\mes docs\a#1.pdf", "file:///C:/mes%20docs/a%231.pdf"),
         ] {
@@ -172,6 +263,10 @@ mod tests {
             ("c'est quoi example.com", "https://s/?q=c%27est%20quoi%20example.com"),
             ("note:faire", "https://s/?q=note%3Afaire"),
             ("fin.", "https://s/?q=fin."),
+            ("!yt petits chats", "https://www.youtube.com/results?search_query=petits%20chats"),
+            ("!w été", "https://en.wikipedia.org/w/index.php?search=%C3%A9t%C3%A9"),
+            ("!yt", "https://s/?q=%21yt"),
+            ("!autre chose", "https://s/?q=%21autre%20chose"),
         ] {
             assert_eq!(to_url(i, S), o);
         }

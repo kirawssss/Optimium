@@ -145,6 +145,8 @@ pub struct Suggestion {
     pub url: String,
     pub title: String,
     pub fav: bool,
+    /// Page déjà ouverte : on propose d'aller à son onglet.
+    pub tab: Option<u32>,
 }
 
 pub fn matches(words: &[String], url: &str, title: &str) -> bool {
@@ -178,7 +180,7 @@ pub fn suggest(q: &str, h: &History, favs: &[Fav], max: usize) -> Vec<Suggestion
         } else if fold(title).split(|c: char| !c.is_alphanumeric()).any(|x| x.starts_with(&w[0])) {
             s += 2.0;
         }
-        all.push((s, Suggestion { url: url.into(), title: title.into(), fav }));
+        all.push((s, Suggestion { url: url.into(), title: title.into(), fav, tab: None }));
     };
     for f in favs {
         let e = h.items.iter().rfind(|e| e.url == f.url);
@@ -240,6 +242,8 @@ pub struct WinState {
     /// Gauche, haut, droite, bas, en coordonnées d'écran.
     pub place: [i32; 4],
     pub maximized: bool,
+    /// Nombre d'onglets épinglés, toujours les premiers.
+    pub pins: usize,
 }
 
 pub fn load_session(path: &Path) -> (Vec<WinState>, bool) {
@@ -254,6 +258,7 @@ pub fn load_session(path: &Path) -> (Vec<WinState>, bool) {
             active: w["actif"].as_u64().unwrap_or(0) as usize,
             place: p.try_into().unwrap_or_default(),
             maximized: w["agrandie"].as_bool().unwrap_or(false),
+            pins: w["epingles"].as_u64().unwrap_or(0) as usize,
         }
     });
     (wins.collect(), v["barre_favoris"].as_bool().unwrap_or(true))
@@ -264,10 +269,41 @@ pub fn save_session(path: &Path, wins: &[WinState], bar: bool) -> bool {
         .iter()
         .map(|w| {
             let t: Vec<Value> = w.tabs.iter().map(|(u, t)| json!({"url": u, "titre": t})).collect();
-            json!({"onglets": t, "actif": w.active, "place": w.place, "agrandie": w.maximized})
+            json!({"onglets": t, "actif": w.active, "place": w.place, "agrandie": w.maximized, "epingles": w.pins})
         })
         .collect();
     replace(path, &json!({"fenetres": w, "barre_favoris": bar}).to_string())
+}
+
+/// Sites les plus visités, les visites récentes comptant davantage.
+pub fn top_sites(h: &History, max: usize) -> Vec<String> {
+    let t = now();
+    let mut all: Vec<(String, f64)> = vec![];
+    let mut at: std::collections::HashMap<String, usize> = Default::default();
+    for e in &h.items {
+        let Some((scheme, rest)) = e.url.split_once("://") else { continue };
+        let origin = format!("{scheme}://{}/", rest.split(['/', '?', '#']).next().unwrap_or(""));
+        let days = t.saturating_sub(e.last) as f64 / 86400.0;
+        let score = (e.visits as f64).sqrt() / (1.0 + days / 7.0);
+        let i = *at.entry(bare_host(&e.url).to_string()).or_insert_with(|| {
+            all.push((origin.clone(), 0.0));
+            all.len() - 1
+        });
+        all[i].1 += score;
+        // L'adresse la plus récente du site l'emporte : https plutôt qu'un vieux http.
+        all[i].0 = origin;
+    }
+    all.sort_by(|a, b| b.1.total_cmp(&a.1));
+    all.into_iter().take(max).map(|x| x.0).collect()
+}
+
+pub type Zooms = std::collections::HashMap<String, f64>;
+
+pub fn load_zooms(path: &Path) -> Zooms {
+    std::fs::read_to_string(path).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default()
+}
+pub fn save_zooms(path: &Path, z: &Zooms) {
+    replace(path, &json!(z).to_string());
 }
 
 // ---------------------------------------------------------------- dates
@@ -354,6 +390,19 @@ mod tests {
     }
 
     #[test]
+    fn sites_frequents() {
+        let e = |u: &str, v, last| Entry { url: u.into(), title: String::new(), visits: v, last };
+        let items = vec![
+            e("https://vieux.fr/", 50, now() - 90 * 86400),
+            e("http://www.a.fr/x", 4, now()),
+            e("https://a.fr/y?z", 4, now()),
+            e("https://b.fr/", 2, now()),
+        ];
+        let h = History { path: PathBuf::new(), items };
+        assert_eq!(top_sites(&h, 2), ["https://a.fr/", "https://b.fr/"]);
+    }
+
+    #[test]
     fn suggestions() {
         let e = |u: &str, t: &str, v| Entry { url: u.into(), title: t.into(), visits: v, last: now() };
         let h = History {
@@ -380,8 +429,7 @@ mod tests {
             tabs: vec![("https://a.fr/".into(), "A \"b\"".into()), (String::new(), String::new())],
             active: 1,
             place: [-1080, 0, 0, 900],
-            maximized: true,
-        }];
+            maximized: true, pins: 1 }];
         assert!(save_session(&p, &w, false));
         assert_eq!(load_session(&p), (w, false));
         std::fs::write(&p, "{").unwrap();

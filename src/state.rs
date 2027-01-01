@@ -20,14 +20,33 @@ use windows::Win32::{
 pub const WM_ACTION: u32 = WM_APP + 1;
 pub const HISTORY: &str = "optimium:historique";
 pub const FAVORITES: &str = "optimium:favoris";
+pub const SETTINGS: &str = "optimium:settings";
 
 pub enum Action {
     New(Option<String>),
     NewWindow,
-    Popup(u32, ICoreWebView2NewWindowRequestedEventArgs, ICoreWebView2Deferral),
+    Private,
+    /// Le booléen demande d'ouvrir à l'arrière-plan, comme un clic molette.
+    Popup(u32, ICoreWebView2NewWindowRequestedEventArgs, ICoreWebView2Deferral, bool),
     Close(u32),
     CloseActive,
+    CloseWindow,
     Activate(u32),
+    /// Montre un onglet où qu'il soit, et sa fenêtre avec lui.
+    Show(u32),
+    Pin(u32),
+    Mute(u32),
+    /// L'onglet joue du son, et son coupé ou non.
+    Audio(u32, bool, bool),
+    Zoom(u32, f64),
+    ZoomReset,
+    Crashed(u32),
+    EngineLost,
+    Downloads,
+    Find,
+    Print,
+    ToggleFullscreen,
+    ClearData,
     Step(i32),
     Nth(usize),
     Reopen,
@@ -77,7 +96,7 @@ impl Action {
     fn tab(&self) -> Option<u32> {
         use Action::*;
         match self {
-            Popup(i, ..) | Close(i) | Activate(i) | Detach(i, _) | Attach(i, ..) | Ready(i, _) | Url(i, _)
+            Popup(i, ..) | Close(i) | Activate(i) | Show(i) | Pin(i) | Mute(i) | Audio(i, ..) | Zoom(i, _) | Crashed(i) | Detach(i, _) | Attach(i, ..) | Ready(i, _) | Url(i, _)
             | Title(i, _) | Loading(i) | Done(i, _) | History(i) | Icon(i, _) | Fullscreen(i, _) | Slept(i) => Some(*i),
             _ => None,
         }
@@ -101,6 +120,11 @@ pub struct Tab {
     pub forward: bool,
     pub sleeping: bool,
     pub last_used: Instant,
+    pub zoom: f64,
+    pub pinned: bool,
+    pub sound: bool,
+    pub muted: bool,
+    pub crashed: Option<Instant>,
 }
 
 impl Tab {
@@ -121,6 +145,11 @@ impl Tab {
             forward: false,
             sleeping: false,
             last_used: Instant::now(),
+            zoom: 1.0,
+            pinned: false,
+            sound: false,
+            muted: false,
+            crashed: None,
         }
     }
     /// Faux pour un nouvel onglet, l'historique et les favoris, dessinés sans moteur web.
@@ -132,9 +161,14 @@ impl Tab {
             "" => t(T::NewTab),
             HISTORY => t(T::History),
             FAVORITES => t(T::Favorites),
+            SETTINGS => t(T::Settings),
             _ if !self.title.is_empty() => &self.title,
             u => u,
         }
+    }
+    /// Zoom à signaler, s'il n'est pas de 100 %.
+    pub fn zoomed(&self) -> Option<f64> {
+        (self.shows_page() && (self.zoom - 1.0).abs() > 0.004).then_some(self.zoom)
     }
     pub fn web(&self) -> Option<ICoreWebView2> {
         unsafe { self.ctrl.as_ref()?.CoreWebView2().ok() }
@@ -142,7 +176,7 @@ impl Tab {
 }
 
 pub fn is_native(url: &str) -> bool {
-    url == HISTORY || url == FAVORITES
+    url == HISTORY || url == FAVORITES || url == SETTINGS
 }
 
 pub struct Ext {
@@ -169,13 +203,35 @@ pub struct Shared {
     pub quitting: bool,
     /// Une nouvelle version est en place, il reste à redémarrer.
     pub updated: bool,
+    pub zooms: store::Zooms,
+    /// Sites fréquents proposés sur un nouvel onglet.
+    pub top: Vec<String>,
+    /// État de l'historique quand `top` a été calculé.
+    pub top_key: (usize, u64),
+    /// Données à effacer dès que le moteur tourne.
+    pub to_clear: Option<COREWEBVIEW2_BROWSING_DATA_KINDS>,
+    pub lost: Vec<Instant>,
     pub restart: bool,
 }
 impl Shared {
     pub fn layout(&self, a: &App) -> Layout {
         let w = crate::client(a.hwnd).right as f32 / a.scale;
         let favs: Vec<f32> = if self.show_bar { self.favs.iter().map(|f| f.width).collect() } else { vec![] };
-        Layout::new(w, a.tabs.len(), self.exts.len(), &favs)
+        // Les extensions ne suivent pas en navigation privée.
+        Layout::new(w, a.tabs.len(), a.pins(), if a.private { 0 } else { self.exts.len() }, &favs)
+    }
+    /// Nombre de sites fréquents à montrer.
+    pub fn tops(&self) -> usize {
+        if self.config.top { self.top.len().min(8) } else { 0 }
+    }
+    pub fn refresh_top(&mut self) {
+        let key = (self.history.items.len(), self.history.items.last().map_or(0, |e| e.last));
+        if self.top_key != key {
+            self.top_key = key;
+            let hidden = &self.config.hidden;
+            let all = store::top_sites(&self.history, 10 + hidden.len());
+            self.top = all.into_iter().filter(|u| !hidden.iter().any(|h| h == store::bare_host(u))).take(10).collect();
+        }
     }
     pub fn favs_changed(&mut self) {
         for f in self.favs.iter_mut().filter(|f| f.width == 0.0) {
@@ -203,6 +259,9 @@ pub struct App {
     pub popup_closed: Instant,
     pub popup_ext: usize,
     pub palette: Palette,
+    pub private: bool,
+    /// Dernier onglet ouvert à l'arrière-plan : le suivant se range après lui.
+    pub last_opened: u32,
     pub scale: f32,
     pub tabs: Vec<Tab>,
     pub active: u32,
@@ -222,6 +281,9 @@ pub struct App {
     pub drop_at: Option<usize>,
 }
 impl App {
+    pub fn pins(&self) -> usize {
+        self.tabs.iter().take_while(|t| t.pinned).count()
+    }
     pub fn active_index(&self) -> usize {
         self.tabs.iter().position(|t| t.id == self.active).unwrap_or(0)
     }
@@ -246,6 +308,8 @@ thread_local! {
     static CUR: Cell<isize> = const { Cell::new(0) };
     /// Fenêtre invisible qui reçoit la file d'actions, quelle que soit la fenêtre concernée.
     pub static HUB: Cell<HWND> = const { Cell::new(HWND(std::ptr::null_mut())) };
+    /// Dernier appui de la molette dans une page.
+    pub static MIDDLE: Cell<Option<Instant>> = const { Cell::new(None) };
     pub static LAST: Cell<isize> = const { Cell::new(0) };
 }
 
@@ -291,6 +355,13 @@ pub fn remove_window(h: HWND) {
         l.iter().position(|x| x.0 == h.0 as isize).map(|i| l.remove(i))
     });
     drop(old);
+}
+pub fn normal_windows() -> Vec<HWND> {
+    windows().into_iter().filter(|h| at(*h, || with(|a| a.private)) == Some(false)).collect()
+}
+/// Un moteur du profil normal, s'il y en a un.
+pub fn normal_web() -> Option<ICoreWebView2> {
+    normal_windows().into_iter().find_map(|h| at(h, || with(|a| a.tabs.iter().find_map(Tab::web))).flatten())
 }
 pub fn window_of(id: u32) -> Option<HWND> {
     windows().into_iter().find(|h| at(*h, || with(|a| a.tab(id).is_some())) == Some(true))

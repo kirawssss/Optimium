@@ -9,6 +9,7 @@ mod ext;
 mod lang;
 mod maj;
 mod panel;
+mod settings;
 mod state;
 mod store;
 mod tabs;
@@ -46,7 +47,8 @@ const OPEN_URLS: usize = 0x4F70;
 
 thread_local! {
     /// Couleurs des champs de saisie, à part car Windows les demande à tout moment.
-    static FIELD: Cell<(HBRUSH, u32, u32)> = const { Cell::new((HBRUSH(std::ptr::null_mut()), 0, 0)) };
+    /// La seconde case est celle des fenêtres privées.
+    static FIELD: Cell<[(HBRUSH, u32, u32); 2]> = const { Cell::new([(HBRUSH(std::ptr::null_mut()), 0, 0); 2]) };
     static STARTED: Cell<Option<Instant>> = const { Cell::new(None) };
 }
 
@@ -95,22 +97,21 @@ fn system_dark() -> bool {
 }
 
 fn is_dark(c: &config::Config) -> bool {
-    match c.theme.as_str() {
-        "sombre" => true,
-        "clair" => false,
-        _ => system_dark(),
-    }
+    config::dark(&c.theme).unwrap_or_else(system_dark)
 }
 
-fn apply_theme(hwnd: HWND, dark: bool) -> Palette {
-    let p = if dark { ui::DARK } else { ui::LIGHT };
+fn apply_theme(hwnd: HWND, dark: bool, private: bool) -> Palette {
+    let p = if private { ui::PRIVATE } else if dark { ui::DARK } else { ui::LIGHT };
     let bgr = |c: u32| ((c & 255) << 16) | (c & 0xFF00) | (c >> 16);
     unsafe {
-        let old = FIELD.replace((CreateSolidBrush(COLORREF(bgr(p.field))), bgr(p.text), bgr(p.field)));
+        let mut fields = FIELD.get();
+        let new = (CreateSolidBrush(COLORREF(bgr(p.field))), bgr(p.text), bgr(p.field));
+        let old = std::mem::replace(&mut fields[private as usize], new);
+        FIELD.set(fields);
         if !old.0.is_invalid() {
             let _ = DeleteObject(old.0.into());
         }
-        let on = BOOL::from(dark);
+        let on = BOOL::from(p.dark);
         let _ = DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, &on as *const _ as _, 4);
         // Menus contextuels sombres : fonction sans nom de uxtheme, ignorée si absente.
         if let Ok(ux) = LoadLibraryExW(w!("uxtheme.dll"), None, LOAD_LIBRARY_SEARCH_SYSTEM32)
@@ -126,12 +127,13 @@ fn apply_theme(hwnd: HWND, dark: bool) -> Palette {
 // ---------------------------------------------------------------- mise en page
 
 pub fn layout() {
-    let Some((edit, search, field, find, scale, full, bar, rc, page)) = with(|a| {
+    let Some((edit, search, field, find, scale, full, bar, rc, page, right)) = with(|a| {
         let l = a.layout();
         let find = a.page.is_some().then(|| panel::frame(a, l.bar).field());
         let cur = a.tabs.get(a.active_index());
         let page = cur.filter(|t| t.shows_page()).and_then(|t| t.ctrl.clone());
-        (a.edit, a.search, l.field(), find, a.scale, a.fullscreen.is_some(), l.bar, client(a.hwnd), page)
+        let right = if cur.and_then(Tab::zoomed).is_some() { 94.0 } else { 42.0 };
+        (a.edit, a.search, l.field(), find, a.scale, a.fullscreen.is_some(), l.bar, client(a.hwnd), page, right)
     }) else {
         return post(Action::Layout);
     };
@@ -146,7 +148,7 @@ pub fn layout() {
             let flags = SWP_NOZORDER | SWP_NOACTIVATE | if show { SWP_SHOWWINDOW } else { SWP_HIDEWINDOW };
             let _ = SetWindowPos(e, None, px(r.left + 38.0), y, px(r.right - r.left - 38.0 - right).max(0), h, flags);
         };
-        place(edit, field, 42.0, !full);
+        place(edit, field, right, !full);
         place(search, find.unwrap_or_default(), 12.0, find.is_some() && !full);
         if let Some(c) = page {
             let top = if full { 0 } else { px(bar).min(rc.bottom) };
@@ -182,12 +184,14 @@ pub fn show_address() {
 
 pub fn set_caption() {
     let s = with(|a| a.current().map(|t| t.label().to_string())).flatten().unwrap_or_default();
+    let private = with(|a| a.private) == Some(true);
+    let name = if private { format!("Optimium ({})", t(T::Private)) } else { "Optimium".into() };
     unsafe {
-        let _ = SetWindowTextW(cur(), &HSTRING::from(format!("{s} – Optimium")));
+        let _ = SetWindowTextW(cur(), &HSTRING::from(format!("{s} – {name}")));
     }
 }
 
-fn set_fullscreen(on: bool) {
+pub fn set_fullscreen(on: bool) {
     let h = cur();
     unsafe {
         let style = GetWindowLongPtrW(h, GWL_STYLE) as u32;
@@ -304,7 +308,7 @@ fn close_popup() {
     }
 }
 
-fn open_path(p: PathBuf) {
+pub fn open_path(p: PathBuf) {
     unsafe {
         ShellExecuteW(Some(cur()), w!("open"), &HSTRING::from(p.as_path()), None, None, SW_SHOWNORMAL);
     }
@@ -314,15 +318,32 @@ fn open_path(p: PathBuf) {
 
 /// Affiche un menu sous le point donné et renvoie le choix ; une ligne vide fait un séparateur.
 fn choose(items: &[(usize, String)], x: i32, y: i32, flags: TRACK_POPUP_MENU_FLAGS) -> usize {
+    let mut pt = POINT { x, y };
+    unsafe {
+        let _ = ClientToScreen(cur(), &mut pt);
+    }
+    choose_at(items, None, pt, flags)
+}
+
+/// Choix dans une liste, sous la souris ; `now` est la ligne cochée.
+pub fn pick(list: &[String], now: Option<usize>) -> Option<usize> {
+    let items: Vec<_> = list.iter().enumerate().map(|(i, t)| (i + 1, t.clone())).collect();
+    let mut pt = POINT::default();
+    unsafe {
+        let _ = GetCursorPos(&mut pt);
+    }
+    choose_at(&items, now.map(|n| n + 1), pt, TPM_LEFTALIGN).checked_sub(1)
+}
+
+fn choose_at(items: &[(usize, String)], now: Option<usize>, pt: POINT, flags: TRACK_POPUP_MENU_FLAGS) -> usize {
     unsafe {
         let Ok(m) = CreatePopupMenu() else { return 0 };
         for (id, t) in items {
             // Dans un menu, « & » soulignerait la lettre suivante.
             let t = HSTRING::from(t.replace('&', "&&"));
-            let _ = AppendMenuW(m, if *id == 0 { MF_SEPARATOR } else { MF_STRING }, *id, &t);
+            let kind = if *id == 0 { MF_SEPARATOR } else if now == Some(*id) { MF_CHECKED } else { MF_STRING };
+            let _ = AppendMenuW(m, kind, *id, &t);
         }
-        let mut pt = POINT { x, y };
-        let _ = ClientToScreen(cur(), &mut pt);
         let c = TrackPopupMenu(m, TPM_RETURNCMD | flags, pt.x, pt.y, None, cur(), None);
         let _ = DestroyMenu(m);
         c.0 as usize
@@ -340,16 +361,19 @@ fn below(h: Hit) -> (i32, i32) {
 fn menu() {
     let (x, y) = below(Hit::Menu);
     let (bar, data, updated) = sh(|s| (s.show_bar, s.data.clone(), s.updated));
+    let page = with(|a| a.current().is_some_and(|t| t.shows_page() && t.ctrl.is_some())) == Some(true);
     let bar = if bar { T::HideBar } else { T::ShowBar };
     let item = |i: usize, k: T, shift: bool, key: char| (i, format!("{}\t{}", t(k), keys(shift, key)));
     let line = || (0, String::new());
     let mut items = vec![
         item(1, T::NewTab, false, 'T'),
         item(2, T::NewWindow, false, 'N'),
+        item(11, T::PrivateWindow, true, 'N'),
         item(3, T::Reopen, true, 'T'),
         line(),
-        item(4, T::History, false, 'H'),
         item(5, T::Favorites, true, 'O'),
+        item(4, T::History, false, 'H'),
+        item(12, T::Downloads, false, 'J'),
         item(6, bar, true, 'B'),
         line(),
         (7, t(T::ExtFolder).into()),
@@ -357,6 +381,10 @@ fn menu() {
         line(),
         (9, t(T::Quit).into()),
     ];
+    if page {
+        let at = items.len() - 5;
+        items.splice(at..at, [item(13, T::Find, false, 'F'), item(14, T::Print, false, 'P'), line()]);
+    }
     if updated {
         items.splice(0..0, [(10, t(T::Update).into()), line()]);
     }
@@ -368,9 +396,13 @@ fn menu() {
         5 => post(Action::Open(FAVORITES.into())),
         6 => post(Action::ToggleBar),
         7 => open_path(data.join("extensions")),
-        8 => open_path(config::file(&data)),
+        8 => post(Action::Open(SETTINGS.into())),
         9 => post(Action::Quit),
         10 => post(Action::Restart),
+        11 => post(Action::Private),
+        12 => post(Action::Downloads),
+        13 => post(Action::Find),
+        14 => post(Action::Print),
         _ => {}
     }
 }
@@ -403,7 +435,7 @@ fn fav_menu(i: usize, x: i32, y: i32) {
 }
 
 fn favs_shown() {
-    if with(|a| a.page.as_ref().is_some_and(|p| !p.history)) == Some(true) {
+    if with(|a| a.page.as_ref().is_some_and(|p| !p.history && !p.settings)) == Some(true) {
         panel::refresh(true);
     }
     layout();
@@ -421,8 +453,16 @@ fn more_favs() {
 }
 
 fn tab_menu(i: usize, x: i32, y: i32) {
-    let Some(Some((id, n))) = with(|a| Some((a.tabs.get(i)?.id, a.tabs.len()))) else { return };
-    let mut items = vec![];
+    let Some(Some((id, n, pinned, muted, web))) = with(|a| {
+        let t = a.tabs.get(i)?;
+        Some((t.id, a.tabs.len(), t.pinned, t.muted, t.ctrl.is_some()))
+    }) else {
+        return;
+    };
+    let mut items = vec![(3, t(if pinned { T::Unpin } else { T::Pin }).to_string())];
+    if web {
+        items.push((4, t(if muted { T::Unmute } else { T::Mute }).to_string()));
+    }
     if n > 1 {
         items.push((1, t(T::ToWindow).to_string()));
     }
@@ -430,8 +470,177 @@ fn tab_menu(i: usize, x: i32, y: i32) {
     match choose(&items, x, y, TPM_LEFTALIGN) {
         1 => post(Action::Detach(id, 0.0)),
         2 => post(Action::Close(id)),
+        3 => post(Action::Pin(id)),
+        4 => post(Action::Mute(id)),
         _ => {}
     }
+}
+
+fn top_menu(i: usize, x: i32, y: i32) {
+    let Some(url) = sh(|s| s.top.get(i).cloned()) else { return };
+    match choose(&[(1, t(T::OpenNewTab).into()), (2, t(T::Remove).into())], x, y, TPM_LEFTALIGN) {
+        1 => post(Action::New(Some(url))),
+        2 => {
+            sh(|s| {
+                let mut hidden = s.config.hidden.clone();
+                hidden.push(store::bare_host(&url).into());
+                if config::set(&s.data, "hidden_sites", serde_json::json!(hidden)) {
+                    s.config.hidden = hidden;
+                }
+                s.top_key = (0, 0);
+                s.refresh_top();
+            });
+            everywhere(redraw);
+        }
+        _ => {}
+    }
+}
+
+/// Menu du cadenas : ce que ce site a le droit de faire et ce qu'il a enregistré.
+fn site_menu() {
+    let Some(Some((w, url))) = with(|a| a.current().filter(|t| t.shows_page()).and_then(|t| Some((t.web()?, t.url.clone()))))
+    else {
+        return;
+    };
+    if !url.starts_with("http") {
+        return;
+    }
+    let (x, y) = with(|a| {
+        let r = a.layout().rect_of(Hit::Lock);
+        ((r.left * a.scale) as i32, (r.bottom * a.scale) as i32 + 6)
+    })
+    .unwrap_or_default();
+    let r = match choose(&[(1, t(T::ResetPermissions).into()), (2, t(T::SiteData).into())], x, y, TPM_LEFTALIGN) {
+        1 => web::reset_permissions(&w, &url),
+        2 if confirm(&format!("{}\n{}", t(T::SiteData), config::host(&url))) => web::clear_site(&w, &url),
+        _ => Ok(()),
+    };
+    if let Err(e) = r {
+        mark(&format!("données du site : {e}"));
+    }
+}
+
+pub fn confirm(what: &str) -> bool {
+    let text = HSTRING::from(format!("{what}\n\n{}", t(T::NoUndo)));
+    let kind = MB_OKCANCEL | MB_ICONWARNING | MB_DEFBUTTON2;
+    unsafe { MessageBoxW(Some(cur()), &text, w!("Optimium"), kind) == IDOK }
+}
+
+// ---------------------------------------------------------------- réglages appliqués sans redémarrer
+
+fn apply_palette() {
+    let (dark, private) = (sh(|s| is_dark(&s.config)), with(|a| a.private) == Some(true));
+    let p = apply_theme(cur(), dark, private);
+    let Some((w, e, f)) = with(|a| {
+        a.palette = p;
+        (a.tabs.iter().find_map(Tab::web), a.edit, a.search)
+    }) else {
+        return;
+    };
+    w.inspect(|w| web::scheme(w, dark));
+    redraw();
+    unsafe {
+        let _ = InvalidateRect(Some(e), None, true);
+        let _ = InvalidateRect(Some(f), None, true);
+    }
+}
+
+fn set_cues() {
+    let Some((e, f)) = with(|a| (a.edit, a.search)) else { return };
+    for (e, cue) in [(e, T::Address), (f, T::Filter)] {
+        let cue = HSTRING::from(t(cue));
+        unsafe {
+            SendMessageW(e, EM_SETCUEBANNER, Some(WPARAM(1)), Some(LPARAM(cue.as_ptr() as _)));
+        }
+    }
+}
+
+pub fn apply_config() {
+    sh(|s| panel::CLEAR.set(s.painter.width(t(T::ClearHistory)) + 32.0));
+    let (passwords, fill) = sh(|s| (s.config.passwords, s.config.fill));
+    everywhere(|| {
+        apply_palette();
+        set_cues();
+        let webs: Vec<ICoreWebView2> = with(|a| match a.private {
+            true => vec![],
+            false => a.tabs.iter().filter_map(Tab::web).collect(),
+        })
+        .unwrap_or_default();
+        webs.iter().for_each(|w| web::settings(w, passwords, fill));
+        if with(|a| a.page.is_some()) == Some(true) {
+            panel::refresh(true);
+        }
+        set_caption();
+        layout();
+    });
+}
+
+/// Ajoute ou retire le bloqueur tout de suite, sans relancer le navigateur.
+pub fn apply_blocker() {
+    let (on, data) = sh(|s| (s.config.blocker, s.data.clone()));
+    if !on {
+        sh(|s| s.exts.retain(|e| e.man.folder != blocker::FOLDER));
+    }
+    if on {
+        fetch_rules(data.clone());
+    }
+    if let Some(w) = normal_web() {
+        web::load_extensions(&w, &data, on);
+    }
+}
+
+fn fetch_rules(data: PathBuf) {
+    let hub = HUB.get().0 as isize;
+    std::thread::spawn(move || {
+        if blocker::update(&data) {
+            unsafe {
+                let _ = PostMessageW(Some(HWND(hub as _)), WM_BLOCKER, WPARAM(0), LPARAM(0));
+            }
+        }
+    });
+}
+
+fn engine_language() -> &'static str {
+    if sh(|s| lang::known(&s.config.language)) { lang::code() } else { "" }
+}
+
+/// Le moteur s'est arrêté d'un coup : on le relance et chaque onglet reprendra sa page.
+fn engine_lost() {
+    if sh(|s| s.env.take()).is_none() {
+        return;
+    }
+    let tries = sh(|s| {
+        s.lost.retain(|t| t.elapsed() < Duration::from_secs(60));
+        s.lost.push(Instant::now());
+        s.exts.clear();
+        s.exts_started = false;
+        s.lost.len()
+    });
+    close_popup();
+    everywhere(|| {
+        let old = with(|a| {
+            let active = a.active;
+            let mut old = vec![];
+            for t in &mut a.tabs {
+                old.extend(t.ctrl.take());
+                t.creating = false;
+                (t.loading, t.sound) = (false, false);
+                let shown = t.id == active && t.shows_page();
+                if shown {
+                    (t.loading, t.pending) = (true, Some(t.url.clone()));
+                }
+                t.sleeping = t.shows_page() && !shown;
+            }
+            old
+        });
+        drop(old);
+        layout();
+    });
+    // Un moteur qui tombe sans arrêt ne doit pas être relancé sans fin.
+    if tries > 3 {
+        return post(Action::Fatal("WebView2".into()));
+    }
+    web::start(&sh(|s| s.data.clone()), engine_language());
 }
 
 // ---------------------------------------------------------------- actions
@@ -446,8 +655,9 @@ pub fn run(action: Action) {
                 go(id, u);
             }
         }
-        Action::NewWindow => open_window(None),
-        Action::Popup(_, args, deferral) => {
+        Action::NewWindow => open_window(None, false),
+        Action::Private => open_window(None, true),
+        Action::Popup(_, args, deferral, behind) => {
             let url = web::string(|p| unsafe { args.Uri(p) });
             let id = new_tab(true);
             with(|a| {
@@ -457,12 +667,94 @@ pub fn run(action: Action) {
                     t.opener = Some((args, deferral));
                 }
             });
-            activate(id);
+            if behind {
+                layout();
+            } else {
+                activate(id);
+            }
             ensure_engine(id);
         }
         Action::Close(id) => close_tab(id),
         Action::CloseActive => close_tab(active),
+        Action::CloseWindow => unsafe {
+            let _ = PostMessageW(Some(cur()), WM_CLOSE, WPARAM(0), LPARAM(0));
+        },
         Action::Activate(id) => activate(id),
+        Action::Show(id) => {
+            unsafe {
+                if IsIconic(cur()).as_bool() {
+                    let _ = ShowWindow(cur(), SW_RESTORE);
+                }
+                let _ = SetForegroundWindow(cur());
+            }
+            activate(id);
+        }
+        Action::Pin(id) => toggle_pin(id),
+        Action::Mute(id) => {
+            if let Some(Some((w, muted))) = with(|a| a.tab(id).and_then(|t| Some((t.web()?, t.muted)))) {
+                web::mute(&w, !muted);
+            }
+        }
+        Action::Audio(id, sound, muted) => {
+            with(|a| a.tab(id).map(|t| (t.sound, t.muted) = (sound, muted)));
+            redraw();
+        }
+        Action::Zoom(id, z) => {
+            // À chaque nouvelle page, le moteur revient à 100 % de lui-même : on remet le zoom du site.
+            let loading = with(|a| a.tab(id).is_some_and(|t| t.loading)) == Some(true);
+            if loading && (z - 1.0).abs() < 0.004 { restore_zoom(id) } else { set_zoom(id, z) }
+        }
+        Action::ZoomReset => {
+            if let Some(Some(c)) = with(|a| a.current().and_then(|t| t.ctrl.clone())) {
+                unsafe {
+                    let _ = c.SetZoomFactor(1.0);
+                }
+                set_zoom(active, 1.0);
+            }
+        }
+        Action::Crashed(id) => {
+            let w = with(|a| {
+                let t = a.tab(id)?;
+                (t.loading, t.sound) = (false, false);
+                // Une page qui retombe aussitôt reste sur le message d'erreur du moteur.
+                let again = t.crashed.replace(Instant::now()).is_some_and(|c| c.elapsed() < Duration::from_secs(30));
+                if again { None } else { t.web() }
+            });
+            if let Some(Some(w)) = w {
+                unsafe {
+                    let _ = w.Reload();
+                }
+            }
+            redraw();
+        }
+        Action::EngineLost => engine_lost(),
+        Action::Downloads | Action::Find | Action::Print => {
+            let cur = with(|a| a.current().filter(|t| t.shows_page()).and_then(|t| Some((t.ctrl.clone()?, t.web()?)))).flatten();
+            match (cur, action) {
+                (Some((c, w)), what) => {
+                    unsafe {
+                        let _ = c.MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
+                    }
+                    match what {
+                        Action::Downloads => web::downloads(&w),
+                        Action::Print => web::print(&w),
+                        _ => {
+                            if let Err(e) = web::find(&w) {
+                                mark(&format!("recherche dans la page : {e}"));
+                            }
+                        }
+                    }
+                }
+                (None, Action::Downloads) => post(Action::Open("edge://downloads/all".into())),
+                (None, Action::Find) => focus_field(),
+                _ => {}
+            }
+        }
+        Action::ToggleFullscreen => {
+            let on = with(|a| a.fullscreen.is_none() && a.current().is_some_and(|t| t.shows_page()));
+            set_fullscreen(on == Some(true));
+        }
+        Action::ClearData => settings::clear_data(),
         Action::Step(d) => {
             let id = with(|a| {
                 let n = a.tabs.len() as i32;
@@ -478,12 +770,17 @@ pub fn run(action: Action) {
             }
         }
         Action::Reopen => {
-            if let Some(u) = sh(|s| s.closed.pop()) {
+            let private = with(|a| a.private) == Some(true);
+            if let Some(u) = sh(|s| if private { None } else { s.closed.pop() }) {
                 post(Action::New(Some(u)));
             }
         }
         Action::Go(text) => {
-            let done = with(|a| a.completion.take()).flatten().filter(|c| c.0 == text);
+            let (done, tab) = with(|a| (a.completion.take(), a.picked.and_then(|p| a.sugg.get(p)?.tab))).unwrap_or_default();
+            if let Some(tab) = tab {
+                return show_tab(tab);
+            }
+            let done = done.filter(|c| c.0 == text);
             panel::hide();
             let url = done.map_or_else(|| sh(|s| config::to_url(&text, &s.config.search)), |c| c.1);
             go(active, url);
@@ -531,9 +828,13 @@ pub fn run(action: Action) {
         Action::Filter => panel::refresh(false),
         Action::SuggestMove(d) => panel::move_pick(d),
         Action::SuggestPick(i) => {
-            if let Some(Some(u)) = with(|a| a.sugg.get(i).map(|s| s.url.clone())) {
-                panel::hide();
-                go(active, u);
+            match with(|a| a.sugg.get(i).map(|s| (s.url.clone(), s.tab))).flatten() {
+                Some((_, Some(tab))) => show_tab(tab),
+                Some((u, None)) => {
+                    panel::hide();
+                    go(active, u);
+                }
+                None => {}
             }
         }
         Action::SuggestHide => panel::hide(),
@@ -586,6 +887,7 @@ pub fn run(action: Action) {
                 }
                 Some(!t.loading)
             });
+            restore_zoom(id);
             // Changement de page sans rechargement : le titre suivra.
             if spa == Some(Some(true)) {
                 record(id, false);
@@ -616,6 +918,7 @@ pub fn run(action: Action) {
                     t.good = ok;
                 })
             });
+            restore_zoom(id);
             record(id, true);
             mark("page chargée");
             redraw();
@@ -691,9 +994,10 @@ fn icon(id: u32, s: Option<IStream>) {
     let Some(Some(url)) = with(|a| a.tab(id).filter(|t| t.shows_page()).map(|t| t.url.clone())) else { return };
     let host = config::host(&url).to_string();
     let bytes = s.as_ref().map(web::read_all).unwrap_or_default();
+    let private = with(|a| a.private) == Some(true);
     let b = sh(|sh| {
         let b = s.and_then(|s| sh.painter.image_stream(&s))?;
-        if !host.is_empty() && sh.icons.insert(host.clone(), b.clone()).is_none() {
+        if !private && !host.is_empty() && sh.icons.insert(host.clone(), b.clone()).is_none() {
             let _ = std::fs::write(sh.data.join("icones").join(format!("{host}.png")), &bytes);
         }
         Some(b)
@@ -702,11 +1006,61 @@ fn icon(id: u32, s: Option<IStream>) {
     everywhere(redraw);
 }
 
+/// Retient le zoom choisi par l'utilisateur pour ce site, sauf en navigation privée.
+fn set_zoom(id: u32, z: f64) {
+    let host = with(|a| {
+        let private = a.private;
+        let t = a.tab(id)?;
+        let new = (t.zoom - z).abs() > 0.001;
+        t.zoom = z;
+        (new && !private && t.shows_page()).then(|| config::host(&t.url).to_string())
+    });
+    if let Some(h) = host.flatten().filter(|h| !h.is_empty()) {
+        sh(|s| {
+            if (z - 1.0).abs() < 0.004 { s.zooms.remove(&h) } else { s.zooms.insert(h, z) };
+            store::save_zooms(&s.data.join("zoom.json"), &s.zooms);
+        });
+    }
+    layout();
+}
+
+/// Le zoom choisi pour un site est retrouvé à chaque visite.
+fn restore_zoom(id: u32) {
+    let Some(Some((c, host))) =
+        with(|a| a.tab(id).filter(|t| t.shows_page()).and_then(|t| Some((t.ctrl.clone()?, config::host(&t.url).to_string()))))
+    else {
+        return;
+    };
+    let want = sh(|s| s.zooms.get(&host).copied()).unwrap_or(1.0).clamp(0.25, 5.0);
+    let private = with(|a| a.private) == Some(true);
+    if (web::zoom(&c) - want).abs() > 0.004 && !(private && want == 1.0) {
+        with(|a| a.tab(id).map(|t| t.zoom = want));
+        unsafe {
+            let _ = c.SetZoomFactor(want);
+        }
+        layout();
+    }
+}
+
+/// Va à un onglet déjà ouvert ; le nouvel onglet vide d'où vient la demande n'a plus d'utilité.
+fn show_tab(id: u32) {
+    panel::hide();
+    let empty = with(|a| (a.tabs.len() > 1).then(|| a.current().filter(|t| t.url.is_empty()).map(|t| t.id)).flatten());
+    post(Action::Show(id));
+    if let Some(Some(e)) = empty {
+        post(Action::Close(e));
+    } else {
+        show_address();
+    }
+}
+
 fn ready(id: u32, ctrl: ICoreWebView2Controller) {
     mark("moteur web prêt");
-    let (dark, first, data, block) = sh(|s| {
-        let first = !std::mem::replace(&mut s.exts_started, true);
-        (is_dark(&s.config), first, s.data.clone(), s.config.blocker)
+    let private = with(|a| a.private) == Some(true);
+    let (dark, first, data, c, wipe) = sh(|s| {
+        let first = !private && !std::mem::replace(&mut s.exts_started, true);
+        let wipe = if private { None } else { s.to_clear.take() };
+        (is_dark(&s.config), first, s.data.clone(), s.config.clone(), wipe)
     });
     let known = with(|a| {
         let active = a.active;
@@ -719,8 +1073,13 @@ fn ready(id: u32, ctrl: ICoreWebView2Controller) {
     unsafe {
         let Ok(w) = ctrl.CoreWebView2() else { return };
         if first {
-            web::load_extensions(&w, &data, block);
+            web::load_extensions(&w, &data, c.blocker);
         }
+        if let Some(kinds) = wipe {
+            web::clear(&w, kinds);
+        }
+        web::settings(&w, c.passwords && !private, c.fill && !private);
+        web::strict(&w, private && c.blocker);
         let Some((pending, opener, visible)) = known else {
             let _ = ctrl.Close();
             return;
@@ -759,14 +1118,20 @@ pub fn shortcut(vk: u32) -> Option<Action> {
             'L' | 'K' => Some(Action::FocusAddress),
             'R' => Some(Action::Reload),
             '1'..='9' => Some(Action::Nth(vk as usize - 48)),
+            'J' => Some(Action::Downloads),
             '\t' => Some(Action::Step(1)),
+            _ if vk == VK_NEXT.0 as u32 => Some(Action::Step(1)),
+            _ if vk == VK_PRIOR.0 as u32 => Some(Action::Step(-1)),
             _ => None,
         },
         (true, true, false) => match key {
             'T' => Some(Action::Reopen),
             'O' => Some(Action::Open(FAVORITES.into())),
             'B' => Some(Action::ToggleBar),
+            'N' => Some(Action::Private),
+            'W' => Some(Action::CloseWindow),
             '\t' => Some(Action::Step(-1)),
+            _ if vk == VK_DELETE.0 as u32 => Some(Action::ClearData),
             _ => None,
         },
         (false, false, true) => match VIRTUAL_KEY(vk as u16) {
@@ -776,7 +1141,22 @@ pub fn shortcut(vk: u32) -> Option<Action> {
             _ => None,
         },
         (false, false, false) if vk == VK_F5.0 as u32 => Some(Action::Reload),
+        (false, false, false) if vk == VK_F11.0 as u32 => Some(Action::ToggleFullscreen),
         (false, false, false) if vk == VK_F6.0 as u32 => Some(Action::FocusAddress),
+        _ => None,
+    }
+}
+
+/// Raccourcis que le moteur gère lui-même quand la page a le clavier, mais pas la barre native.
+fn bar_shortcut(vk: u32) -> Option<Action> {
+    let down = |k: VIRTUAL_KEY| unsafe { GetKeyState(k.0 as i32) < 0 };
+    if !down(VK_CONTROL) || down(VK_SHIFT) || down(VK_MENU) {
+        return None;
+    }
+    match char::from_u32(vk)? {
+        'F' => Some(Action::Find),
+        'P' => Some(Action::Print),
+        '0' => Some(Action::ZoomReset),
         _ => None,
     }
 }
@@ -798,7 +1178,27 @@ fn hit_at(x: i32, y: i32) -> Hit {
         let (x, y, l) = (x as f32 / a.scale, y as f32 / a.scale, a.layout());
         match &a.page {
             Some(p) if y >= l.bar => panel::frame(a, l.bar).hit(p, x, y),
-            _ => l.hit(x, y, a.active_index()),
+            _ if y >= l.bar => {
+                let c = client(a.hwnd);
+                let (w, h) = (c.right as f32 / a.scale, c.bottom as f32 / a.scale);
+                let empty = !a.private && a.tabs.get(a.active_index()).is_some_and(|t| t.url.is_empty() && !t.loading);
+                let place = ui::blank(w, h, l.bar, if empty { sh(|s| s.tops()) } else { 0 });
+                let top = (0..place.1).find(|i| ui::inside(&ui::top_rect(*i, w, place), x, y));
+                top.map_or(Hit::None, Hit::Top)
+            }
+            _ => {
+                let i = a.active_index();
+                let tab = a.tabs.get(i);
+                let in_ = |h: Hit| ui::inside(&l.rect_of(h), x, y);
+                match l.hit(x, y, i) {
+                    Hit::Tab(n) if a.tabs[n].sound && l.has_sound(n) && ui::inside(&l.tab_sound(n, i), x, y) => {
+                        Hit::TabSound(n)
+                    }
+                    Hit::Address if tab.is_some_and(Tab::shows_page) && in_(Hit::Lock) => Hit::Lock,
+                    Hit::Address if tab.and_then(Tab::zoomed).is_some() && in_(Hit::Zoom) => Hit::Zoom,
+                    h => h,
+                }
+            }
         }
     })
     .unwrap_or(Hit::None)
@@ -830,7 +1230,14 @@ fn click(h: Hit, new_tab: bool) {
         Hit::Star => post(Action::ToggleFav),
         Hit::Fav(i) => open(sh(|s| s.favs.get(i).map(|f| f.url.clone()))),
         Hit::FavMore => more_favs(),
-        Hit::Row(i) => open(panel::row_url(i)),
+        Hit::Row(i) => match panel::row_opt(i) {
+            Some(o) => settings::click(o),
+            None => open(panel::row_url(i)),
+        },
+        Hit::Top(i) => open(sh(|s| s.top.get(i).cloned())),
+        Hit::TabSound(i) => post(Action::Mute(id(i))),
+        Hit::Lock => site_menu(),
+        Hit::Zoom => post(Action::ZoomReset),
         Hit::RowDelete(i) => panel::delete_row(i),
         Hit::ClearAll => panel::clear_history(),
         Hit::Ext(i) => post(Action::Ext(i)),
@@ -970,7 +1377,7 @@ unsafe fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
             WM_MBUTTONUP => {
                 match hit_at(lo(lp), hi(lp)) {
                     Hit::Tab(i) | Hit::TabClose(i) => click(Hit::TabClose(i), false),
-                    h @ (Hit::Fav(_) | Hit::Row(_)) => click(h, true),
+                    h @ (Hit::Fav(_) | Hit::Row(_) | Hit::Top(_)) => click(h, true),
                     _ => {}
                 }
                 return LRESULT(0);
@@ -979,10 +1386,17 @@ unsafe fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
                 let (x, y) = (lo(lp), hi(lp));
                 match hit_at(x, y) {
                     Hit::Fav(i) => fav_menu(i, x, y),
-                    Hit::Tab(i) | Hit::TabClose(i) => tab_menu(i, x, y),
+                    Hit::Tab(i) | Hit::TabClose(i) | Hit::TabSound(i) => tab_menu(i, x, y),
+                    Hit::Top(i) => top_menu(i, x, y),
                     _ => {}
                 }
                 return LRESULT(0);
+            }
+            // Les clics dans la page arrivent au moteur ; Windows nous signale seulement leur début.
+            WM_PARENTNOTIFY if wp.0 & 0xFFFF == WM_MBUTTONDOWN as usize => MIDDLE.set(Some(Instant::now())),
+            WM_XBUTTONUP => {
+                post(if wp.0 >> 16 & 0xFFFF == 1 { Action::Back } else { Action::Forward });
+                return LRESULT(1);
             }
             WM_MOUSEWHEEL => {
                 let d = (wp.0 >> 16) as i16 as f32 / 120.0;
@@ -1017,7 +1431,7 @@ unsafe fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
                 return LRESULT(0);
             }
             WM_CTLCOLOREDIT => {
-                let (b, text, bg) = FIELD.get();
+                let (b, text, bg) = FIELD.get()[GetWindowLongPtrW(hwnd, GWLP_USERDATA) as usize & 1];
                 let dc = HDC(wp.0 as _);
                 SetTextColor(dc, COLORREF(text));
                 SetBkColor(dc, COLORREF(bg));
@@ -1073,19 +1487,7 @@ unsafe fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
                 );
                 return LRESULT(0);
             }
-            WM_SETTINGCHANGE if alive() => {
-                let dark = is_dark(&sh(|s| s.config.clone()));
-                let p = apply_theme(hwnd, dark);
-                if let Some((w, e, f)) = with(|a| {
-                    a.palette = p;
-                    (a.tabs.iter().find_map(Tab::web), a.edit, a.search)
-                }) {
-                    w.inspect(|w| web::scheme(w, dark));
-                    redraw();
-                    let _ = InvalidateRect(Some(e), None, true);
-                    let _ = InvalidateRect(Some(f), None, true);
-                }
-            }
+            WM_SETTINGCHANGE if alive() => apply_palette(),
             WM_ACTIVATE if wp.0 & 0xFFFF != 0 => LAST.set(hwnd.0 as isize),
             WM_SETFOCUS => post(Action::LeaveAddress),
             WM_QUERYENDSESSION => {
@@ -1093,16 +1495,16 @@ unsafe fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
                 return LRESULT(1);
             }
             // La dernière fenêtre fermée est celle qu'on retrouvera au prochain lancement.
-            WM_CLOSE if windows().len() == 1 => save_session(),
+            WM_CLOSE if normal_windows() == [hwnd] => save_session(),
             WM_DESTROY => {
                 close_popup();
-                let tabs = with(|a| std::mem::take(&mut a.tabs)).unwrap_or_default();
+                let (tabs, private) = with(|a| (std::mem::take(&mut a.tabs), a.private)).unwrap_or_default();
                 remove_window(hwnd);
                 for t in tabs {
                     if let Some((_, d)) = t.opener {
                         let _ = d.Complete();
                     }
-                    if !t.url.is_empty() && !is_native(&t.url) {
+                    if !private && !t.url.is_empty() && !is_native(&t.url) {
                         sh(|s| s.closed.push(t.url));
                     }
                     // Fermer proprement le moteur pour que cookies et stockage soient bien écrits.
@@ -1130,9 +1532,9 @@ extern "system" fn hubproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRES
             WM_BLOCKER => {
                 mark("règles de blocage prêtes");
                 // Sans moteur lancé, les règles seront chargées avec lui.
-                let w = windows().into_iter().find_map(|h| at(h, || with(|a| a.tabs.iter().find_map(Tab::web))).flatten());
-                if let Some(w) = w {
-                    web::load_extensions(&w, &sh(|s| s.data.clone()), true);
+                if let Some(w) = normal_web() {
+                    let (data, on) = sh(|s| (s.data.clone(), s.config.blocker));
+                    web::load_extensions(&w, &data, on);
                 }
             }
             WM_UPDATED => {
@@ -1142,6 +1544,7 @@ extern "system" fn hubproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRES
             }
             WM_TIMER if wp.0 == TIMER_SLEEP => {
                 sleep_idle();
+                sh(Shared::refresh_top);
                 if sh(|s| s.dirty && !s.quitting) {
                     save_session();
                 }
@@ -1154,8 +1557,14 @@ extern "system" fn hubproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRES
                 let b = if c.cbData == 0 { &[] } else { std::slice::from_raw_parts(c.lpData as *const u8, c.cbData as usize) };
                 let text = String::from_utf8_lossy(b);
                 let urls: Vec<&str> = text.lines().filter(|l| !l.is_empty()).collect();
-                let all = windows();
-                let last = all.iter().find(|h| h.0 as isize == LAST.get()).or(all.first()).copied().unwrap_or_default();
+                // Un lien venu d'ailleurs ne s'ouvre jamais dans une fenêtre privée.
+                let all = normal_windows();
+                let Some(last) = all.iter().find(|h| h.0 as isize == LAST.get()).or(all.first()).copied() else {
+                    let url = |u: &&str| (sh(|s| config::to_url(u, &s.config.search)), String::new());
+                    let w = store::WinState { tabs: urls.iter().map(url).collect(), ..Default::default() };
+                    open_window(Some(&w), false);
+                    return LRESULT(1);
+                };
                 if urls.is_empty() {
                     post_to(last, Action::NewWindow);
                 }
@@ -1247,7 +1656,7 @@ extern "system" fn editproc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM, id: usize
 // ---------------------------------------------------------------- démarrage
 
 /// Crée une fenêtre vide, encore cachée.
-pub fn create_window(place: Option<[i32; 4]>) -> Option<HWND> {
+pub fn create_window(place: Option<[i32; 4]>, private: bool) -> Option<HWND> {
     unsafe {
         let inst: HINSTANCE = GetModuleHandleW(None).ok()?.into();
         let dpi = GetDpiForSystem() as i32;
@@ -1261,20 +1670,19 @@ pub fn create_window(place: Option<[i32; 4]>) -> Option<HWND> {
         )
         .ok()?;
         let scale = GetDpiForWindow(hwnd) as f32 / 96.0;
-        let palette = apply_theme(hwnd, is_dark(&sh(|s| s.config.clone())));
-        let field = |id: usize, cue: T| -> Option<HWND> {
+        SetWindowLongPtrW(hwnd, GWLP_USERDATA, private as isize);
+        let palette = apply_theme(hwnd, is_dark(&sh(|s| s.config.clone())), private);
+        let field = |id: usize| -> Option<HWND> {
             let e = CreateWindowExW(
                 WINDOW_EX_STYLE(0), w!("EDIT"), None, WS_CHILD | WINDOW_STYLE(ES_AUTOHSCROLL as u32), 0, 0, 10, 10,
                 Some(hwnd), None, Some(inst), None,
             )
             .ok()?;
             set_font(e, scale);
-            let cue = HSTRING::from(t(cue));
-            SendMessageW(e, EM_SETCUEBANNER, Some(WPARAM(1)), Some(LPARAM(cue.as_ptr() as _)));
             let _ = SetWindowSubclass(e, Some(editproc), id, 0);
             Some(e)
         };
-        let (edit, search) = (field(1, T::Address)?, field(2, T::Filter)?);
+        let (edit, search) = (field(1)?, field(2)?);
         add_window(App {
             hwnd,
             edit,
@@ -1284,6 +1692,8 @@ pub fn create_window(place: Option<[i32; 4]>) -> Option<HWND> {
             popup_closed: Instant::now().checked_sub(Duration::from_secs(1)).unwrap_or_else(Instant::now),
             popup_ext: usize::MAX,
             palette,
+            private,
+            last_opened: 0,
             scale,
             tabs: vec![],
             active: 0,
@@ -1301,6 +1711,7 @@ pub fn create_window(place: Option<[i32; 4]>) -> Option<HWND> {
             tab_move: false,
             drop_at: None,
         });
+        at(hwnd, set_cues);
         // Recalcule le cadre sans barre de titre avant le premier affichage.
         let _ = SetWindowPos(hwnd, None, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
         Some(hwnd)
@@ -1308,7 +1719,7 @@ pub fn create_window(place: Option<[i32; 4]>) -> Option<HWND> {
 }
 
 /// Ouvre une fenêtre, avec ses onglets retrouvés ou un nouvel onglet.
-fn open_window(state: Option<&store::WinState>) {
+fn open_window(state: Option<&store::WinState>, private: bool) {
     let forced: Option<[i32; 4]> = std::env::var("OPTIMIUM_POSITION").ok().and_then(|v| {
         // `x,y,largeur,hauteur`, utile pour les essais.
         let n: Vec<i32> = v.split(',').filter_map(|n| n.trim().parse().ok()).collect();
@@ -1323,7 +1734,7 @@ fn open_window(state: Option<&store::WinState>) {
         Some(_) => forced.or(saved),
         None => beside().filter(|p| on_screen(*p)).or(forced),
     };
-    let Some(h) = create_window(place) else { return };
+    let Some(h) = create_window(place, private) else { return };
     at(h, || unsafe {
         match state {
             Some(s) if !s.tabs.is_empty() => fill(s),
@@ -1360,22 +1771,30 @@ fn hand_over(name: &HSTRING, urls: &[String]) -> bool {
     }
 }
 
-/// Charge les icônes encore utiles et supprime les autres, pour ne pas garder trace de tous les sites vus.
-fn load_icons(s: &mut Shared, session: &[store::WinState]) {
-    let dir = s.data.join("icones");
-    let used: HashSet<&str> = s
-        .favs
-        .iter()
-        .map(|f| f.url.as_str())
-        .chain(session.iter().flat_map(|w| w.tabs.iter().map(|t| t.0.as_str())))
-        .map(config::host)
-        .collect();
-    for f in std::fs::read_dir(dir).into_iter().flatten().flatten() {
-        let (p, name) = (f.path(), f.file_name().to_string_lossy().into_owned());
-        match name.strip_suffix(".png") {
-            Some(h) if used.contains(h) => drop(s.painter.image_file(&p).map(|b| s.icons.insert(h.into(), b))),
-            Some(_) => drop(std::fs::remove_file(p)),
-            None => {}
+/// Charge les icônes des favoris et des onglets retrouvés, et renvoie les sites concernés.
+fn load_icons(s: &mut Shared, session: &[store::WinState]) -> HashSet<String> {
+    let urls = s.favs.iter().map(|f| &f.url).chain(session.iter().flat_map(|w| w.tabs.iter().map(|t| &t.0)));
+    let used: HashSet<String> = urls.map(|u| config::host(u).to_string()).collect();
+    used.iter().for_each(|h| load_icon(s, h));
+    used
+}
+
+fn load_icon(s: &mut Shared, host: &str) {
+    if !host.is_empty()
+        && let Some(b) = s.painter.image_file(&s.data.join("icones").join(format!("{host}.png")))
+    {
+        s.icons.insert(host.into(), b);
+    }
+}
+
+/// Ajoute les icônes des sites fréquents et supprime les autres, pour ne pas garder trace de tous les sites vus.
+fn clean_icons(s: &mut Shared, used: &HashSet<String>) {
+    let top: HashSet<String> = s.top.iter().map(|u| config::host(u).to_string()).collect();
+    top.difference(used).for_each(|h| load_icon(s, h));
+    for f in std::fs::read_dir(s.data.join("icones")).into_iter().flatten().flatten() {
+        let name = f.file_name().to_string_lossy().into_owned();
+        if name.strip_suffix(".png").is_some_and(|h| !used.contains(h) && !top.contains(h)) {
+            let _ = std::fs::remove_file(f.path());
         }
     }
 }
@@ -1444,30 +1863,35 @@ fn main() -> Result<()> {
             quitting: false,
             updated: false,
             restart: false,
+            zooms: store::load_zooms(&data.join("zoom.json")),
+            top: vec![],
+            top_key: (0, 0),
+            to_clear: None,
+            lost: vec![],
             data: data.clone(),
         };
         panel::CLEAR.set(shared.painter.width(t(T::ClearHistory)) + 32.0);
         for f in &mut shared.favs {
             f.width = shared.painter.width(&f.title).min(150.0) + 40.0;
         }
-        load_icons(&mut shared, &session);
+        let used = load_icons(&mut shared, &session);
         let (restore, block) = (shared.config.restore || resume, shared.config.blocker);
         let updates = shared.config.updates && maj::allowed();
         set_shared(Some(shared));
 
         let wins: Vec<_> = session.into_iter().filter(|w| restore && !w.tabs.is_empty()).collect();
         for w in &wins {
-            open_window(Some(w));
+            open_window(Some(w), false);
         }
         if wins.is_empty() && urls.is_empty() {
-            open_window(Some(&Default::default()));
+            open_window(Some(&Default::default()), false);
         }
         if let Some((first, rest)) = urls.split_first() {
             let url = |u: &String| sh(|s| config::to_url(u, &s.config.search));
             match windows().last() {
                 Some(h) => at(*h, || run(Action::New(Some(url(first))))),
                 None => {
-                    open_window(Some(&store::WinState { tabs: vec![(url(first), String::new())], ..Default::default() }))
+                    open_window(Some(&store::WinState { tabs: vec![(url(first), String::new())], ..Default::default() }), false)
                 }
             }
             if let Some(h) = windows().last() {
@@ -1475,9 +1899,14 @@ fn main() -> Result<()> {
             }
         }
         mark("fenêtre affichée");
-        web::start(&data);
+        web::start(&data, engine_language());
         let h = store::History::load(data.join("historique.tsv"));
-        sh(|s| s.history = h);
+        sh(|s| {
+            s.history = h;
+            s.refresh_top();
+            clean_icons(s, &used);
+        });
+        everywhere(redraw);
         everywhere(|| {
             if with(|a| a.page.is_some()) == Some(true) {
                 panel::refresh(false);
@@ -1493,18 +1922,17 @@ fn main() -> Result<()> {
             });
         }
         if block {
-            std::thread::spawn(move || {
-                if blocker::update(&data) {
-                    let _ = PostMessageW(Some(HWND(raw as _)), WM_BLOCKER, WPARAM(0), LPARAM(0));
-                }
-            });
+            fetch_rules(data);
+        }
+        if std::env::var_os("OPTIMIUM_DONNEES").is_none() {
+            settings::keep_registered();
         }
         SetTimer(Some(hub), TIMER_SLEEP, 5000, None);
 
         let mut m = MSG::default();
         while GetMessageW(&mut m, None, 0, 0).as_bool() {
             if matches!(m.message, WM_KEYDOWN | WM_SYSKEYDOWN)
-                && let Some(a) = shortcut(m.wParam.0 as u32)
+                && let Some(a) = shortcut(m.wParam.0 as u32).or_else(|| bar_shortcut(m.wParam.0 as u32))
             {
                 post_to(GetAncestor(m.hwnd, GA_ROOT), a);
                 continue;

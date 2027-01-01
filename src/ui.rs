@@ -2,7 +2,8 @@
 use crate::{
     lang::{T, t},
     panel::{Frame, Row},
-    state::{App, FAVORITES, HISTORY, Shared, Tab},
+    settings::Widget,
+    state::{App, FAVORITES, HISTORY, SETTINGS, Shared, Tab},
     store,
 };
 use windows::Win32::{
@@ -22,6 +23,10 @@ pub const TABS_H: f32 = 42.0;
 pub const BAR_H: f32 = 84.0;
 const FAVS_H: f32 = 34.0;
 const CAP_W: f32 = 46.0;
+/// Largeur d'un onglet épinglé, réduit à son icône.
+const PIN_W: f32 = 44.0;
+const TOP_W: f32 = 92.0;
+const TILE: f32 = 148.0;
 const ICON: &str = "Segoe Fluent Icons";
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -30,11 +35,17 @@ pub enum Hit {
     Caption,
     Tab(usize),
     TabClose(usize),
+    TabSound(usize),
     Plus,
     Back,
     Forward,
     Reload,
     Address,
+    /// Cadenas devant l'adresse.
+    Lock,
+    Zoom,
+    /// Site fréquent d'un nouvel onglet.
+    Top(usize),
     Ext(usize),
     Menu,
     Star,
@@ -56,11 +67,16 @@ pub struct Palette {
     pub hover: u32,
     pub text: u32,
     pub dim: u32,
+    pub dark: bool,
 }
 pub const DARK: Palette =
-    Palette { base: 0x17191B, raised: 0x282B2E, field: 0x1E2123, hover: 0x2F3336, text: 0xECEEEF, dim: 0x9BA2A6 };
+    Palette { base: 0x17191B, raised: 0x282B2E, field: 0x1E2123, hover: 0x2F3336, text: 0xECEEEF, dim: 0x9BA2A6, dark: true };
 pub const LIGHT: Palette =
-    Palette { base: 0xE3E7E6, raised: 0xFBFCFC, field: 0xF0F3F2, hover: 0xD3D9D7, text: 0x1A1E1D, dim: 0x59625F };
+    Palette { base: 0xE3E7E6, raised: 0xFBFCFC, field: 0xF0F3F2, hover: 0xD3D9D7, text: 0x1A1E1D, dim: 0x59625F, dark: false };
+/// Navigation privée : toujours sombre et violette, pour ne jamais la confondre avec une fenêtre normale.
+pub const PRIVATE: Palette =
+    Palette { base: 0x191527, raised: 0x2B2440, field: 0x1F1A30, hover: 0x3A3156, text: 0xF0ECFA, dim: 0xAAA0C6, dark: true };
+pub const PRIVATE_ACCENT: u32 = 0xB59CFF;
 
 pub fn rect(l: f32, t: f32, r: f32, b: f32) -> D2D_RECT_F {
     D2D_RECT_F { left: l, top: t, right: r, bottom: b }
@@ -74,6 +90,7 @@ pub struct Layout {
     pub w: f32,
     pub tab_w: f32,
     pub tabs: usize,
+    pub pins: usize,
     pub exts: usize,
     /// Hauteur de toute la barre, favoris compris.
     pub bar: f32,
@@ -82,7 +99,7 @@ pub struct Layout {
     pub more: Option<D2D_RECT_F>,
 }
 impl Layout {
-    pub fn new(w: f32, tabs: usize, exts: usize, fav_widths: &[f32]) -> Self {
+    pub fn new(w: f32, tabs: usize, pins: usize, exts: usize, fav_widths: &[f32]) -> Self {
         let (mut favs, mut more, mut x) = (vec![], None, 8.0);
         for f in fav_widths {
             if x + f > w - 44.0 {
@@ -93,19 +110,42 @@ impl Layout {
             x += f + 2.0;
         }
         let bar = BAR_H + if fav_widths.is_empty() { 0.0 } else { FAVS_H };
-        let room = w - 8.0 - 36.0 - 40.0 - 3.0 * CAP_W;
-        Self { w, tabs, exts, bar, favs, more, tab_w: (room / tabs.max(1) as f32).clamp(28.0, 224.0) }
+        let room = w - 8.0 - 36.0 - 40.0 - 3.0 * CAP_W - pins as f32 * PIN_W;
+        let tab_w = (room / (tabs - pins).max(1) as f32).clamp(28.0, 224.0);
+        Self { w, tabs, pins, exts, bar, favs, more, tab_w }
     }
     pub fn tab(&self, i: usize) -> D2D_RECT_F {
-        let x = 8.0 + i as f32 * self.tab_w;
-        rect(x, 6.0, x + self.tab_w - 2.0, TABS_H - 2.0)
+        let x = self.tab_x(i);
+        rect(x, 6.0, self.tab_x(i + 1) - 2.0, TABS_H - 2.0)
+    }
+    /// Bord gauche de l'onglet `i`, ou fin de la barre pour `i` égal au nombre d'onglets.
+    pub fn tab_x(&self, i: usize) -> f32 {
+        let pins = i.min(self.pins);
+        8.0 + pins as f32 * PIN_W + (i - pins) as f32 * self.tab_w
+    }
+    /// Position d'un onglet dont le bord gauche est en `x`.
+    pub fn index_at(&self, x: f32, pinned: bool) -> usize {
+        if pinned {
+            ((x - 8.0) / PIN_W).round().max(0.0) as usize
+        } else {
+            self.pins + ((x - self.tab_x(self.pins)) / self.tab_w).round().max(0.0) as usize
+        }
+    }
+    pub fn tab_sound(&self, i: usize, active: usize) -> D2D_RECT_F {
+        let t = self.tab(i);
+        let right = if self.has_close(i, active) { t.right - 28.0 } else { t.right - 6.0 };
+        rect(right - 22.0, t.top + 6.0, right, t.bottom - 6.0)
+    }
+    /// Le haut-parleur n'est un bouton que si l'onglet garde de la place pour être choisi.
+    pub fn has_sound(&self, i: usize) -> bool {
+        i >= self.pins && self.tab_w >= 110.0
     }
     pub fn tab_close(&self, i: usize) -> D2D_RECT_F {
         let t = self.tab(i);
         rect(t.right - 28.0, t.top + 6.0, t.right - 6.0, t.bottom - 6.0)
     }
     pub fn plus(&self) -> D2D_RECT_F {
-        let x = 10.0 + self.tabs as f32 * self.tab_w;
+        let x = 2.0 + self.tab_x(self.tabs);
         rect(x, 7.0, x + 32.0, 39.0)
     }
     fn tool(x: f32) -> D2D_RECT_F {
@@ -135,6 +175,14 @@ impl Layout {
                 let f = self.field();
                 rect(f.right - 34.0, f.top + 2.0, f.right - 2.0, f.bottom - 2.0)
             }
+            Hit::Lock => {
+                let f = self.field();
+                rect(f.left + 3.0, f.top + 3.0, f.left + 35.0, f.bottom - 3.0)
+            }
+            Hit::Zoom => {
+                let f = self.field();
+                rect(f.right - 90.0, f.top + 5.0, f.right - 38.0, f.bottom - 5.0)
+            }
             Hit::Fav(i) => self.favs[i],
             Hit::FavMore => self.more.unwrap_or_default(),
             Hit::Min => self.cap(3.0),
@@ -145,7 +193,7 @@ impl Layout {
     }
     /// La croix n'existe que si l'onglet est assez large pour ne pas être fermé par erreur.
     pub fn has_close(&self, i: usize, active: usize) -> bool {
-        self.tab_w >= 90.0 || (i == active && self.tab_w >= 56.0)
+        i >= self.pins && (self.tab_w >= 90.0 || (i == active && self.tab_w >= 56.0))
     }
     pub fn hit(&self, x: f32, y: f32, active: usize) -> Hit {
         if !(0.0..self.bar).contains(&y) {
@@ -182,6 +230,19 @@ impl Layout {
     }
 }
 
+/// Haut de la grande tuile d'un nouvel onglet, et nombre de sites fréquents qui tiennent dessous.
+pub fn blank(w: f32, h: f32, bar: f32, sites: usize) -> (f32, usize) {
+    let n = sites.min(((w - 32.0) / TOP_W).max(0.0) as usize);
+    let n = if h - bar < TILE + 180.0 { 0 } else { n };
+    let total = TILE + if n > 0 { 136.0 } else { 44.0 };
+    (((bar + h - total) / 2.0).round().max(bar + 12.0), n)
+}
+pub fn top_rect(i: usize, w: f32, blank: (f32, usize)) -> D2D_RECT_F {
+    let x = ((w - blank.1 as f32 * TOP_W) / 2.0 + i as f32 * TOP_W).round();
+    let y = blank.0 + TILE + 44.0;
+    rect(x, y, x + TOP_W, y + 92.0)
+}
+
 pub struct Painter {
     rt: ID2D1DCRenderTarget,
     brush: ID2D1SolidColorBrush,
@@ -192,6 +253,10 @@ pub struct Painter {
     symbol: IDWriteTextFormat,
     title: IDWriteTextFormat,
     strong: IDWriteTextFormat,
+    /// Étiquette centrée sur une ligne, et texte centré sur plusieurs.
+    label: IDWriteTextFormat,
+    note: IDWriteTextFormat,
+    letter: IDWriteTextFormat,
     dw: IDWriteFactory,
 }
 
@@ -235,14 +300,22 @@ impl Painter {
             let sign = dw.CreateEllipsisTrimmingSign(&text)?;
             let trim = DWRITE_TRIMMING { granularity: DWRITE_TRIMMING_GRANULARITY_CHARACTER, ..Default::default() };
             text.SetTrimming(&trim, &sign)?;
+            let label = fmt("Segoe UI Variable Text", 12.0, 400, true)?;
+            label.SetTrimming(&trim, &sign)?;
+            let note = fmt("Segoe UI Variable Text", 13.5, 400, true)?;
+            note.SetWordWrapping(DWRITE_WORD_WRAPPING_WRAP)?;
+            note.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_NEAR)?;
             Ok(Self {
                 text,
                 icon: fmt(ICON, 14.0, 400, true)?,
                 small: fmt(ICON, 9.5, 400, true)?,
-                symbol: fmt("Segoe UI Variable Display", 58.0, 600, false)?,
+                symbol: fmt("Segoe UI Variable Display", 76.0, 700, false)?,
                 wic: CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER)?,
                 title: fmt("Segoe UI Variable Display", 26.0, 600, false)?,
                 strong: fmt("Segoe UI Variable Text", 13.0, 600, false)?,
+                letter: fmt("Segoe UI Variable Display", 20.0, 600, true)?,
+                label,
+                note,
                 rt,
                 brush,
                 dw,
@@ -328,7 +401,7 @@ impl Painter {
     pub fn paint(&self, app: &App, sh: &Shared, hdc: HDC, client: RECT, maximized: bool) -> Result<()> {
         let s = app.scale;
         let p = app.palette;
-        let accent = sh.config.accent;
+        let accent = if app.private { PRIVATE_ACCENT } else { sh.config.accent };
         let (w, h) = (client.right as f32 / s, client.bottom as f32 / s);
         let active = app.active_index();
         let blank = app.tabs.get(active).is_none_or(|t| !t.shows_page());
@@ -355,7 +428,7 @@ impl Painter {
             self.tab(app, &l, active, t, true, accent);
         }
         if let Some(i) = app.drop_at {
-            let x = 7.0 + i as f32 * l.tab_w;
+            let x = l.tab_x(i) - 1.0;
             self.fill(rect(x - 1.5, 6.0, x + 1.5, TABS_H - 2.0), 1.5, accent);
         }
 
@@ -391,7 +464,15 @@ impl Painter {
         let secure = cur.is_some_and(|t| t.url.starts_with("https://")) && !app.editing;
         let insecure = cur.is_some_and(|t| t.url.starts_with("http://")) && !app.editing;
         let glyph = if secure { "\u{E72E}" } else if insecure { "\u{E7BA}" } else { "\u{E721}" };
+        if on(Hit::Lock) {
+            self.fill(l.rect_of(Hit::Lock), 7.0, p.hover);
+        }
         self.write(glyph, &self.icon, rect(f.left + 4.0, f.top, f.left + 34.0, f.bottom), p.dim, 1.0);
+        if let Some(z) = cur.and_then(Tab::zoomed) {
+            let r = l.rect_of(Hit::Zoom);
+            self.fill(r, 7.0, if on(Hit::Zoom) { p.hover } else { p.raised });
+            self.write(&format!("{} %", (z * 100.0).round()), &self.label, r, p.text, 1.0);
+        }
 
         let fav = cur.is_some_and(|t| t.shows_page() && sh.favs.iter().any(|f| f.url == t.url));
         if cur.is_some_and(|t| t.shows_page()) {
@@ -417,7 +498,7 @@ impl Painter {
             self.write("\u{E712}", &self.icon, r, p.text, 1.0);
         }
 
-        for (i, e) in sh.exts.iter().enumerate() {
+        for (i, e) in sh.exts.iter().enumerate().take(l.exts) {
             let r = l.ext(i);
             if on(Hit::Ext(i)) {
                 self.fill(r, 8.0, p.hover);
@@ -444,7 +525,7 @@ impl Painter {
         if app.page.is_some() {
             self.page(app, sh, w, h, l.bar);
         } else if blank && cur.is_none_or(|t| !t.loading) {
-            self.tile(w, h, accent, &p);
+            self.blank(app, sh, w, h, l.bar, accent);
         }
         unsafe { self.rt.EndDraw(None, None) }
     }
@@ -460,7 +541,8 @@ impl Painter {
     fn page(&self, app: &App, sh: &Shared, w: f32, h: f32, bar: f32) {
         let (Some(pg), p) = (&app.page, app.palette) else { return };
         let f = Frame::new(w, h, bar);
-        self.write(if pg.history { t(T::History) } else { t(T::Favorites) }, &self.title, f.title(), p.text, 1.0);
+        let title = if pg.settings { T::Settings } else if pg.history { T::History } else { T::Favorites };
+        self.write(t(title), &self.title, f.title(), p.text, 1.0);
         self.fill(f.field(), 10.0, p.field);
         let q = f.field();
         self.write("\u{E721}", &self.icon, rect(q.left + 4.0, q.top, q.left + 34.0, q.bottom), p.dim, 1.0);
@@ -472,6 +554,7 @@ impl Painter {
         if pg.rows.is_empty() {
             let s = match (pg.query.trim().is_empty(), pg.history) {
                 (false, _) => t(T::NoResults),
+                _ if pg.settings => "",
                 (_, true) => t(T::HistoryEmpty),
                 _ => t(T::FavoritesEmpty),
             };
@@ -490,6 +573,10 @@ impl Painter {
                     continue;
                 }
                 Row::Item { url, title, time } => (url, title, time),
+                Row::Opt { label, value, .. } => {
+                    self.option(&r, label, value, app.hover == Hit::Row(i), p, if app.private { PRIVATE_ACCENT } else { sh.config.accent });
+                    continue;
+                }
             };
             let over = app.hover == Hit::Row(i) || app.hover == Hit::RowDelete(i);
             if over {
@@ -521,6 +608,38 @@ impl Painter {
         }
     }
 
+    /// Ligne de réglage : libellé à gauche ; interrupteur, valeur ou couleur à droite.
+    fn option(&self, r: &D2D_RECT_F, label: &str, value: &Widget, over: bool, p: Palette, accent: u32) {
+        if over {
+            self.fill(*r, 8.0, p.hover);
+        }
+        let (mid, right) = ((r.top + r.bottom) / 2.0, r.right - 14.0);
+        let mut end = right - 24.0;
+        match value {
+            Widget::Toggle(on) => {
+                let b = rect(right - 38.0, mid - 10.0, right, mid + 10.0);
+                self.fill(b, 10.0, if *on { accent } else { p.dim });
+                let x = if *on { b.right - 17.0 } else { b.left + 3.0 };
+                self.fill(rect(x, mid - 7.0, x + 14.0, mid + 7.0), 7.0, if *on { ink_on(accent) } else { p.raised });
+                end = b.left;
+            }
+            Widget::Text(v) => {
+                let w = (self.width(v) + 4.0).min((r.right - r.left) * 0.5);
+                self.write(v, &self.text, rect(right - 22.0 - w, r.top, right - 22.0, r.bottom), p.dim, 1.0);
+                self.write("\u{E70D}", &self.small, rect(right - 16.0, r.top, right, r.bottom), p.dim, 1.0);
+                end = right - 22.0 - w;
+            }
+            Widget::Color(c) => {
+                self.fill(rect(right - 38.0, mid - 10.0, right, mid + 10.0), 10.0, *c);
+                end = right - 38.0;
+            }
+            Widget::Action => {
+                self.write("\u{E76C}", &self.small, rect(right - 16.0, r.top, right, r.bottom), p.dim, 1.0)
+            }
+        }
+        self.write(label, &self.text, rect(r.left + 12.0, r.top, end - 12.0, r.bottom), p.text, 1.0);
+    }
+
     pub fn paint_list(&self, app: &App, sh: &Shared, hdc: HDC, rc: RECT, row: f32) -> Result<()> {
         let (s, p, w) = (app.scale, app.palette, rc.right as f32 / app.scale);
         unsafe {
@@ -540,9 +659,14 @@ impl Painter {
             self.write(t, &self.text, rect(38.0, y, mid - 12.0, y + row), p.text, 1.0);
             let u = g.url.split_once("://").map_or(g.url.as_str(), |x| x.1);
             let u = u.strip_prefix("www.").unwrap_or(u);
-            self.write(u.strip_suffix('/').unwrap_or(u), &self.text, rect(mid, y, w - 40.0, y + row), p.dim, 1.0);
+            let (u, c) = if g.tab.is_some() { (crate::lang::t(T::SwitchTab), p.text) } else { (u.strip_suffix('/').unwrap_or(u), p.dim) };
+            let x = if g.tab.is_some() { mid + 20.0 } else { mid };
+            if g.tab.is_some() {
+                self.write("\u{E8A7}", &self.small, rect(mid - 2.0, y, mid + 14.0, y + row), p.text, 1.0);
+            }
+            self.write(u, &self.text, rect(x, y, w - 40.0, y + row), c, 1.0);
             if g.fav {
-                self.write("\u{E735}", &self.small, rect(w - 36.0, y, w - 12.0, y + row), sh.config.accent, 1.0);
+                self.write("\u{E735}", &self.small, rect(w - 36.0, y, w - 12.0, y + row), if app.private { PRIVATE_ACCENT } else { sh.config.accent }, 1.0);
             }
         }
         unsafe { self.rt.EndDraw(None, None) }
@@ -552,10 +676,10 @@ impl Painter {
         let p = app.palette;
         let mut r = l.tab(i);
         if let Some(d) = app.drag.as_ref().filter(|d| d.moving && d.id == t.id) {
-            let x = (d.x - d.grab).clamp(0.0, (l.w - l.tab_w).max(0.0));
+            let x = (d.x - d.grab).clamp(0.0, (l.w - (r.right - r.left)).max(0.0));
             r = rect(x, r.top, x + r.right - r.left, r.bottom);
         }
-        let over = app.hover == Hit::Tab(i) || app.hover == Hit::TabClose(i);
+        let over = matches!(app.hover, Hit::Tab(n) | Hit::TabClose(n) | Hit::TabSound(n) if n == i);
         if active {
             self.fill(rect(r.left, r.top, r.right, r.bottom + 2.0), 9.0, p.raised);
             unsafe {
@@ -565,7 +689,7 @@ impl Painter {
             self.fill(r, 9.0, p.hover);
         }
         let alpha = if t.sleeping { 0.5 } else { 1.0 };
-        let narrow = l.tab_w < 56.0;
+        let narrow = t.pinned || l.tab_w < 56.0;
         let ix = if narrow { (r.left + r.right) / 2.0 - 8.0 } else { r.left + 10.0 };
         let ir = rect(ix, 15.0, ix + 16.0, 31.0);
         let wide = rect(ix - 4.0, 11.0, ix + 20.0, 35.0);
@@ -578,15 +702,33 @@ impl Painter {
                 "" => "\u{E710}",
                 HISTORY => "\u{E81C}",
                 FAVORITES => "\u{E734}",
+                SETTINGS => "\u{E713}",
                 _ => "\u{E774}",
             };
             self.write(g, &self.icon, wide, p.dim, alpha);
+        }
+        let speaker = if t.muted { "\u{E74F}" } else { "\u{E767}" };
+        let button = t.sound && l.has_sound(i);
+        if t.sound && !button {
+            // Pas la place d'un bouton : une pastille sur l'icône, et le menu de l'onglet pour couper.
+            let b = rect(ix + 7.0, 9.0, ix + 23.0, 25.0);
+            self.fill(b, 8.0, if active { p.raised } else { p.base });
+            self.write(speaker, &self.small, b, accent, 1.0);
         }
         if narrow {
             return;
         }
         let close = l.has_close(i, app.active_index());
-        let end = if close { r.right - 30.0 } else { r.right - 6.0 };
+        let mut end = if close { r.right - 30.0 } else { r.right - 6.0 };
+        if button {
+            let s = l.tab_sound(i, app.active_index());
+            let s = rect(s.left + r.left - l.tab(i).left, s.top, s.right + r.left - l.tab(i).left, s.bottom);
+            if app.hover == Hit::TabSound(i) {
+                self.fill(s, 6.0, if active { p.hover } else { p.base });
+            }
+            self.write(speaker, &self.icon, s, if t.muted { p.dim } else { accent }, 1.0);
+            end = s.left - 4.0;
+        }
         let c = if active || over { p.text } else { p.dim };
         self.write(t.label(), &self.text, rect(r.left + 34.0, r.top, end.max(r.left + 34.0), r.bottom), c, alpha);
         if close && (active || over) {
@@ -598,17 +740,41 @@ impl Painter {
         }
     }
 
-    /// Page d'un nouvel onglet : la case « Op » du tableau périodique.
-    fn tile(&self, w: f32, h: f32, accent: u32, p: &Palette) {
-        let (x, y) = ((w / 2.0 - 74.0).round(), ((BAR_H + h) / 2.0 - 96.0).round().max(BAR_H + 12.0));
-        unsafe {
-            self.rt.DrawRectangle(&rect(x, y, x + 148.0, y + 148.0), self.ink(accent, 1.0), 2.0, None);
+    /// Nouvel onglet : la tuile « Op » et les sites fréquents, ou ce que fait la navigation privée.
+    fn blank(&self, app: &App, sh: &Shared, w: f32, h: f32, bar: f32, accent: u32) {
+        let p = app.palette;
+        let place = blank(w, h, bar, if app.private { 0 } else { sh.tops() });
+        let (x, y) = ((w / 2.0 - TILE / 2.0).round(), place.0);
+        let ink = ink_on(accent);
+        self.fill(rect(x, y, x + TILE, y + TILE), 35.0, accent);
+        self.write("119", &self.title, rect(x + 20.0, y + 12.0, x + 100.0, y + 46.0), ink, 1.0);
+        self.write("Op", &self.symbol, rect(x + 18.0, y + 48.0, x + 146.0, y + 130.0), ink, 1.0);
+        if app.private {
+            let (c, y) = ((w - 48.0).min(460.0) / 2.0, y + TILE + 20.0);
+            self.write(t(T::Private), &self.letter, rect(w / 2.0 - c, y, w / 2.0 + c, y + 30.0), p.text, 1.0);
+            self.write(t(T::PrivateNote), &self.note, rect(w / 2.0 - c, y + 36.0, w / 2.0 + c, y + 120.0), p.dim, 1.0);
         }
-        self.write("119", &self.text, rect(x + 13.0, y + 8.0, x + 80.0, y + 30.0), p.dim, 1.0);
-        self.write("Op", &self.symbol, rect(x + 11.0, y + 32.0, x + 146.0, y + 106.0), p.text, 1.0);
-        self.write("Optimium", &self.text, rect(x + 13.0, y + 114.0, x + 140.0, y + 138.0), p.dim, 1.0);
+        for (i, url) in sh.top.iter().enumerate().take(place.1) {
+            let r = top_rect(i, w, place);
+            let (c, name) = ((r.left + r.right) / 2.0, store::bare_host(url));
+            let b = rect(c - 24.0, r.top + 6.0, c + 24.0, r.top + 54.0);
+            self.fill(b, 14.0, if app.hover == Hit::Top(i) { p.hover } else { p.field });
+            match sh.icons.get(crate::config::host(url)) {
+                Some(icon) => self.image(icon, rect(c - 12.0, b.top + 12.0, c + 12.0, b.top + 36.0), 1.0),
+                None => {
+                    let first: String = name.chars().take(1).flat_map(char::to_uppercase).collect();
+                    self.write(&first, &self.letter, b, p.text, 1.0);
+                }
+            }
+            self.write(name, &self.label, rect(r.left + 4.0, b.bottom + 6.0, r.right - 4.0, r.bottom), p.dim, 1.0);
+        }
     }
+}
 
+/// Encre sombre ou claire selon la couleur de fond, pour rester lisible.
+fn ink_on(c: u32) -> u32 {
+    let light = 0.3 * (c >> 16 & 255) as f32 + 0.59 * (c >> 8 & 255) as f32 + 0.11 * (c & 255) as f32;
+    if light > 120.0 { 0x08201A } else { 0xFFFFFF }
 }
 
 #[cfg(test)]
@@ -617,7 +783,7 @@ mod tests {
 
     #[test]
     fn clics() {
-        let l = Layout::new(1200.0, 3, 2, &[100.0, 120.0]);
+        let l = Layout::new(1200.0, 3, 1, 2, &[100.0, 120.0]);
         let mid = |r: D2D_RECT_F| ((r.left + r.right) / 2.0, (r.top + r.bottom) / 2.0);
         for h in [
             Hit::Tab(0), Hit::Tab(2), Hit::TabClose(1), Hit::Plus, Hit::Back, Hit::Forward, Hit::Reload,
@@ -626,13 +792,17 @@ mod tests {
             let (x, y) = mid(l.rect_of(h));
             assert_eq!(l.hit(x, y, 0), h);
         }
+        assert!(!l.has_close(0, 0) && l.tab(0).right < 60.0);
+        for i in 0..3 {
+            assert_eq!(l.index_at(l.tab_x(i), i < l.pins), i);
+        }
         assert_eq!(l.hit(900.0, 20.0, 0), Hit::Caption);
         assert_eq!(l.hit(10.0, l.bar + 1.0, 0), Hit::None);
     }
 
     #[test]
     fn onglet_etroit_sans_croix() {
-        let l = Layout::new(900.0, 20, 0, &[500.0, 500.0]);
+        let l = Layout::new(900.0, 20, 0, 0, &[500.0, 500.0]);
         assert!(l.favs.len() == 1 && l.more.is_some());
         let c = l.tab_close(3);
         assert!(!matches!(l.hit(c.left + 2.0, c.top + 2.0, 3), Hit::TabClose(_)));

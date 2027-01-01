@@ -1,9 +1,12 @@
 //! Textes de l'interface, dans la langue de Windows ; l'anglais sert quand une langue manque.
 //! `res/languages.txt` contient un bloc par langue, avec les textes dans l'ordre de `T`.
-use std::sync::OnceLock;
+use std::sync::atomic::{AtomicPtr, Ordering};
 use windows::{
-    Win32::Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME},
-    core::PWSTR,
+    Win32::Globalization::{
+        GetLocaleInfoEx, GetUserPreferredUILanguages, LOCALE_SNATIVEDISPLAYNAME, LOCALE_SNATIVELANGUAGENAME,
+        MUI_LANGUAGE_NAME,
+    },
+    core::{HSTRING, PWSTR},
 };
 
 const ALL: &str = include_str!("../res/languages.txt");
@@ -43,13 +46,65 @@ pub enum T {
     BlockerOff,
     Rules,
     Keys,
+    PrivateWindow,
+    Private,
+    PrivateNote,
+    Downloads,
+    Find,
+    Print,
+    Mute,
+    Unmute,
+    Pin,
+    Unpin,
+    SwitchTab,
+    ResetPermissions,
+    SiteData,
+    Appearance,
+    Theme,
+    Auto,
+    Light,
+    Dark,
+    Accent,
+    Language,
+    General,
+    Restore,
+    AutoUpdate,
+    Default,
+    Engine,
+    Autofill,
+    SavePasswords,
+    FillForms,
+    Privacy,
+    Block,
+    ClearData,
+    Cookies,
+    Cache,
+    SavedPasswords,
+    Everything,
+    SleepTabs,
+    Never,
+    Import,
+    Google,
+    NoUndo,
+    TopSites,
+    Imported,
 }
 
 type Table = (&'static str, Vec<&'static str>);
-static CURRENT: OnceLock<Table> = OnceLock::new();
+/// Une langue remplacée reste en mémoire : ses textes peuvent encore être affichés.
+static CURRENT: AtomicPtr<Table> = AtomicPtr::new(std::ptr::null_mut());
 
 fn current() -> &'static Table {
-    CURRENT.get_or_init(|| load("en"))
+    let p = CURRENT.load(Ordering::Acquire);
+    if p.is_null() {
+        use_table(load("en"));
+        return current();
+    }
+    unsafe { &*p }
+}
+
+fn use_table(t: Table) {
+    CURRENT.store(Box::leak(Box::new(t)), Ordering::Release);
 }
 
 pub fn t(k: T) -> &'static str {
@@ -107,10 +162,28 @@ fn windows_languages() -> Vec<String> {
     b.split(|c| *c == 0).filter(|s| !s.is_empty()).map(String::from_utf16_lossy).collect()
 }
 
+pub fn known(choice: &str) -> bool {
+    closest(choice).is_some()
+}
+pub fn codes() -> Vec<&'static str> {
+    tables().map(|t| t.0).collect()
+}
+/// Nom d'une langue dans cette langue : « Deutsch », « 日本語 ».
+pub fn name(code: &str) -> String {
+    let mut b = [0u16; 128];
+    let kind = if code.contains('-') { LOCALE_SNATIVEDISPLAYNAME } else { LOCALE_SNATIVELANGUAGENAME };
+    let n = unsafe { GetLocaleInfoEx(&HSTRING::from(code), kind, Some(&mut b)) };
+    let s = String::from_utf16_lossy(&b[..(n as usize).saturating_sub(1)]);
+    let mut c = s.chars();
+    c.next().map_or(code.into(), |f| f.to_uppercase().chain(c).collect())
+}
+
 /// `choice` est le réglage `language` : un code, ou `auto` pour suivre Windows.
 pub fn init(choice: &str) {
     let code = closest(choice).or_else(|| windows_languages().iter().find_map(|l| closest(l))).unwrap_or("en");
-    let _ = CURRENT.set(load(code));
+    if CURRENT.load(Ordering::Acquire).is_null() || current().0 != code {
+        use_table(load(code));
+    }
 }
 
 #[cfg(test)]
@@ -119,7 +192,7 @@ mod tests {
 
     #[test]
     fn langues_completes() {
-        let n = T::Keys as usize + 1;
+        let n = T::Imported as usize + 1;
         let all: Vec<Table> = tables().collect();
         assert_eq!(all.len(), 31);
         assert_eq!(all[0].0, "en");

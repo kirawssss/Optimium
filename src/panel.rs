@@ -1,6 +1,12 @@
 //! Pages natives (historique, favoris) et liste de suggestions sous la barre d'adresse.
 use crate::lang::{T, t};
-use crate::{state::*, store, ui::*};
+use crate::{
+    settings::{self, Opt, Widget},
+    state::*,
+    store,
+    ui::*,
+};
+use webview2_com::Microsoft::Web::WebView2::Win32::COREWEBVIEW2_BROWSING_DATA_KINDS_BROWSING_HISTORY;
 use windows::{
     Win32::{
         Foundation::*,
@@ -13,10 +19,15 @@ use windows::{
 pub enum Row {
     Day(String),
     Item { url: String, title: String, time: String },
+    Opt { opt: Opt, label: String, value: Widget },
 }
 impl Row {
     fn height(&self) -> f32 {
-        if matches!(self, Row::Day(_)) { 46.0 } else { 40.0 }
+        match self {
+            Row::Day(_) => 46.0,
+            Row::Item { .. } => 40.0,
+            Row::Opt { .. } => 44.0,
+        }
     }
 }
 
@@ -27,6 +38,7 @@ thread_local! {
 
 pub struct Page {
     pub history: bool,
+    pub settings: bool,
     pub query: String,
     pub rows: Vec<Row>,
     /// Position de chaque ligne, puis hauteur totale.
@@ -36,10 +48,12 @@ pub struct Page {
 
 impl Page {
     pub fn new(s: &Shared, url: &str, query: &str, scroll: f32) -> Self {
-        let history = url == HISTORY;
+        let (history, settings) = (url == HISTORY, url == SETTINGS);
         let w = store::words(query);
         let (mut rows, now) = (vec![], store::now());
-        if history {
+        if settings {
+            rows = settings::rows(s, &w);
+        } else if history {
             let mut last = String::new();
             for e in s.history.items.iter().rev().filter(|e| w.is_empty() || store::matches(&w, &e.url, &e.title)) {
                 let d = store::day(e.last, now);
@@ -57,7 +71,7 @@ impl Page {
         for r in &rows {
             ys.push(ys[ys.len() - 1] + r.height());
         }
-        Self { history, query: query.into(), rows, ys, scroll }
+        Self { history, settings, query: query.into(), rows, ys, scroll }
     }
 }
 
@@ -107,8 +121,9 @@ impl Frame {
         }
         for i in self.visible(p) {
             let r = self.row(p, i);
-            if matches!(p.rows[i], Row::Item { .. }) && inside(&r, x, y) {
-                return if inside(&self.cross(&r), x, y) { Hit::RowDelete(i) } else { Hit::Row(i) };
+            if !matches!(p.rows[i], Row::Day(_)) && inside(&r, x, y) {
+                let cross = !p.settings && inside(&self.cross(&r), x, y);
+                return if cross { Hit::RowDelete(i) } else { Hit::Row(i) };
             }
         }
         Hit::None
@@ -144,7 +159,15 @@ pub fn scroll_by(a: &mut App, dy: f32) {
 pub fn row_url(i: usize) -> Option<String> {
     with(|a| match a.page.as_ref()?.rows.get(i)? {
         Row::Item { url, .. } => Some(url.clone()),
-        Row::Day(_) => None,
+        _ => None,
+    })
+    .flatten()
+}
+
+pub fn row_opt(i: usize) -> Option<Opt> {
+    with(|a| match a.page.as_ref()?.rows.get(i)? {
+        Row::Opt { opt, .. } => Some(*opt),
+        _ => None,
     })
     .flatten()
 }
@@ -178,10 +201,12 @@ pub fn clear_history() {
             s.history.clear();
             s.closed.clear();
         });
-        if let Some(w) = windows().into_iter().find_map(|h| at(h, || with(|a| a.tabs.iter().find_map(Tab::web))).flatten()) {
-            crate::web::clear_history(&w);
+        sh(Shared::refresh_top);
+        if let Some(w) = normal_web() {
+            crate::web::clear(&w, COREWEBVIEW2_BROWSING_DATA_KINDS_BROWSING_HISTORY);
         }
         refresh(false);
+        everywhere(redraw);
     }
 }
 
@@ -196,7 +221,18 @@ pub fn typing() {
     let sel = unsafe { SendMessageW(edit, EM_GETSEL, None, None).0 as usize };
     let (start, end) = (sel & 0xFFFF, sel >> 16 & 0xFFFF);
     let len = text.encode_utf16().count();
-    let list = sh(|s| store::suggest(&text, &s.history, &s.favs, 6));
+    let mut list = sh(|s| store::suggest(&text, &s.history, &s.favs, 6));
+    // Une page déjà ouverte se retrouve au lieu de s'ouvrir une deuxième fois.
+    let (me, private) = with(|a| (a.active, a.private)).unwrap_or_default();
+    for h in windows() {
+        at(h, || {
+            with(|a| {
+                for t in a.tabs.iter().filter(|t| a.private == private && t.id != me && t.shows_page()) {
+                    list.iter_mut().filter(|g| g.url == t.url).for_each(|g| g.tab = Some(t.id));
+                }
+            })
+        });
+    }
     // On ne complète pas quand l'utilisateur efface ou corrige au milieu du texte.
     let adding = text.chars().count() > before.chars().count() && start == end && end == len;
     let done = if adding { store::complete(&text, &list) } else { None };
@@ -218,7 +254,7 @@ pub fn typing() {
 fn show() {
     let Some((list, n, f, s, dark)) = with(|a| {
         let f = a.layout().field();
-        (a.list, a.sugg.len(), f, a.scale, a.palette.base == DARK.base)
+        (a.list, a.sugg.len(), f, a.scale, a.palette.dark)
     }) else {
         return;
     };

@@ -14,7 +14,13 @@ pub fn new_tab(after_active: bool) -> u32 {
         s.next_id
     });
     with(|a| {
-        let at = if after_active && !a.tabs.is_empty() { a.active_index() + 1 } else { a.tabs.len() };
+        let at = if after_active && !a.tabs.is_empty() {
+            let from = a.tabs.iter().position(|t| t.id == a.last_opened).unwrap_or(a.active_index());
+            a.last_opened = id;
+            (from + 1).max(a.pins())
+        } else {
+            a.tabs.len()
+        };
         a.tabs.insert(at, Tab::new(id));
     });
     id
@@ -33,6 +39,7 @@ pub fn activate(id: u32) {
             t.ctrl.clone()
         });
         a.active = id;
+        a.last_opened = 0;
         let t = a.current()?;
         t.last_used = Instant::now();
         t.sleeping = false;
@@ -47,6 +54,10 @@ pub fn activate(id: u32) {
     .flatten() else {
         return;
     };
+    // Le plein écran n'a de sens que pour une page web : les pages natives y seraient vides.
+    if !page && with(|a| a.fullscreen.is_some()) == Some(true) {
+        crate::set_fullscreen(false);
+    }
     unsafe {
         panel::refresh(false);
         layout();
@@ -98,7 +109,7 @@ pub fn close_tab(id: u32) {
             }
         }
         let next = (a.active == id).then(|| a.tabs.get(i).or(a.tabs.last()).map(|t| t.id)).flatten();
-        let url = if is_native(&t.url) { String::new() } else { t.url };
+        let url = if is_native(&t.url) || a.private { String::new() } else { t.url };
         Some((t.ctrl, next, a.tabs.is_empty(), url))
     })
     .flatten() else {
@@ -131,10 +142,10 @@ pub fn ensure_engine(id: u32) {
             return None;
         }
         t.creating = true;
-        Some(())
+        Some(a.private)
     });
-    if start.flatten().is_some() {
-        web::create(&env, id);
+    if let Some(private) = start.flatten() {
+        web::create(&env, id, private);
     }
 }
 
@@ -176,6 +187,9 @@ pub fn go(id: u32, url: String) {
 /// Inscrit la page de l'onglet dans l'historique ; une même page n'y compte qu'une visite.
 pub fn record(id: u32, with_title: bool) {
     let v = with(|a| {
+        if a.private {
+            return None;
+        }
         let t = a.tab(id).filter(|t| t.good && !t.loading && t.shows_page())?;
         let new = t.recorded != t.url;
         t.recorded = t.url.clone();
@@ -184,6 +198,18 @@ pub fn record(id: u32, with_title: bool) {
     if let Some(Some((url, title, new))) = v {
         sh(|s| s.history.visit(&url, &title, new));
     }
+}
+
+pub fn toggle_pin(id: u32) {
+    with(|a| {
+        let Some(i) = a.tabs.iter().position(|t| t.id == id) else { return };
+        let mut t = a.tabs.remove(i);
+        t.pinned = !t.pinned;
+        let at = a.pins();
+        a.tabs.insert(at, t);
+    });
+    dirty();
+    redraw();
 }
 
 pub fn sleep_idle() {
@@ -228,7 +254,10 @@ pub fn drag(x: i32, y: i32) {
             return Some((id, grab, n == 1));
         }
         let from = a.tabs.iter().position(|t| t.id == id)?;
-        let to = (((fx - grab - 8.0) / l.tab_w).round().max(0.0) as usize).min(n - 1);
+        let pins = a.pins();
+        // Les onglets épinglés restent entre eux, les autres aussi.
+        let (lo, hi) = if a.tabs[from].pinned { (0, pins - 1) } else { (pins, n - 1) };
+        let to = l.index_at(fx - grab, a.tabs[from].pinned).clamp(lo, hi);
         if from != to {
             let t = a.tabs.remove(from);
             a.tabs.insert(to, t);
@@ -267,7 +296,8 @@ pub fn detach(id: u32, grab: f32) {
         let (r, s) = (wp.rcNormalPosition, with(|a| a.scale).unwrap_or(1.0));
         let (x, y) = (p.x - ((16.0 + grab) * s) as i32, p.y - (22.0 * s) as i32);
         let place = [x, y, x + r.right - r.left, y + r.bottom - r.top];
-        let Some(h) = crate::create_window(Some(place)) else { return };
+        let private = with(|a| a.private).unwrap_or(false);
+        let Some(h) = crate::create_window(Some(place), private) else { return };
         attach(id, h, 0);
         let _ = ShowWindow(h, SW_SHOW);
         begin_move(h);
@@ -277,6 +307,11 @@ pub fn detach(id: u32, grab: f32) {
 /// Change un onglet de fenêtre. Le moteur web suit : la page n'est ni rechargée ni interrompue.
 pub fn attach(id: u32, to: HWND, index: usize) {
     let Some(from) = window_of(id).filter(|f| *f != to) else { return };
+    // Une page privée ne rejoint jamais une fenêtre normale, ni l'inverse.
+    let private = |h| at(h, || with(|a| a.private));
+    if private(from) != private(to) {
+        return;
+    }
     let moved = at(from, || {
         with(|a| {
             let i = a.tabs.iter().position(|t| t.id == id)?;
@@ -286,7 +321,8 @@ pub fn attach(id: u32, to: HWND, index: usize) {
         })
         .flatten()
     });
-    let Some((tab, next, empty)) = moved else { return };
+    let Some((mut tab, next, empty)) = moved else { return };
+    tab.pinned = false;
     unsafe {
         if let Some(c) = &tab.ctrl {
             let _ = c.SetIsVisible(false);
@@ -295,7 +331,7 @@ pub fn attach(id: u32, to: HWND, index: usize) {
         at(to, || {
             with(|a| {
                 a.drop_at = None;
-                let i = index.min(a.tabs.len());
+                let i = index.clamp(a.pins(), a.tabs.len());
                 a.tabs.insert(i, tab);
             });
             activate(id);
@@ -316,7 +352,8 @@ pub fn attach(id: u32, to: HWND, index: usize) {
 
 /// Barre d'onglets d'une autre fenêtre sous le point donné, et position d'insertion.
 fn strip_at(p: POINT, except: HWND) -> Option<(HWND, usize)> {
-    windows().into_iter().filter(|h| *h != except).find_map(|h| unsafe {
+    let private = with(|a| a.private);
+    windows().into_iter().filter(|h| *h != except && at(*h, || with(|a| a.private)) == private).find_map(|h| unsafe {
         if IsIconic(h).as_bool() {
             return None;
         }
@@ -327,7 +364,7 @@ fn strip_at(p: POINT, except: HWND) -> Option<(HWND, usize)> {
                 let l = a.layout();
                 let (x, y) = (p.x as f32 / a.scale, p.y as f32 / a.scale);
                 let on = a.fullscreen.is_none() && (0.0..l.w).contains(&x) && (-6.0..TABS_H + 6.0).contains(&y);
-                on.then(|| (h, (((x - 8.0) / l.tab_w).round().max(0.0) as usize).min(a.tabs.len())))
+                on.then(|| (h, l.index_at(x, false).min(a.tabs.len())))
             })
             .flatten()
         })
@@ -375,7 +412,12 @@ pub fn placement(h: HWND) -> WINDOWPLACEMENT {
 
 pub fn save_session() {
     let mut wins = vec![];
-    for h in windows() {
+    // S'il ne reste que des fenêtres privées, la session normale est déjà enregistrée : on n'y touche plus.
+    let normal = normal_windows();
+    if normal.is_empty() {
+        return sh(|s| s.dirty = false);
+    }
+    for h in normal {
         let wp = placement(h);
         let w = at(h, || {
             with(|a| {
@@ -386,6 +428,7 @@ pub fn save_session() {
                 store::WinState {
                     active: keep.iter().position(|t| t.id == a.active).unwrap_or(keep.len().saturating_sub(1)),
                     tabs: keep.iter().map(|t| (t.url.clone(), t.title.clone())).collect(),
+                    pins: keep.iter().take_while(|t| t.pinned).count(),
                     place: [r.left, r.top, r.right, r.bottom],
                     maximized: wp.showCmd == SW_SHOWMAXIMIZED.0 as u32 || wp.flags.contains(WPF_RESTORETOMAXIMIZED),
                 }
@@ -407,7 +450,7 @@ pub fn on_screen(p: [i32; 4]) -> bool {
 }
 
 pub fn fill(w: &store::WinState) {
-    for (url, title) in &w.tabs {
+    for (i, (url, title)) in w.tabs.iter().enumerate() {
         let id = new_tab(false);
         let icon = sh(|s| s.icons.get(config::host(url)).cloned());
         with(|a| {
@@ -416,6 +459,7 @@ pub fn fill(w: &store::WinState) {
                 t.title = title.clone();
                 t.icon = icon;
                 t.sleeping = t.shows_page();
+                t.pinned = i < w.pins;
             }
         });
     }

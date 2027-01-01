@@ -1,13 +1,20 @@
 //! Tout ce qui parle au moteur WebView2.
 use crate::{
     blocker, ext, mark, shortcut,
-    state::{Action, cur, post, post_to, window_of},
+    state::{Action, MIDDLE, cur, post, post_to, window_of},
 };
-use std::path::{Path, PathBuf};
+use std::{
+    path::{Path, PathBuf},
+    time::Duration,
+};
 use webview2_com::{Microsoft::Web::WebView2::Win32::*, *};
 use windows::{
-    Win32::{Foundation::*, System::Com::{IStream, STREAM_SEEK_SET}, UI::WindowsAndMessaging::IsWindow},
-    core::{BOOL, HSTRING, Interface, PCWSTR, PWSTR, Result},
+    Win32::{
+        Foundation::*,
+        System::Com::{IStream, STREAM_SEEK_SET},
+        UI::{Input::KeyboardAndMouse::*, WindowsAndMessaging::IsWindow},
+    },
+    core::{BOOL, HSTRING, Interface, PCWSTR, PWSTR, Result, w},
 };
 
 pub fn string(f: impl FnOnce(*mut PWSTR) -> Result<()>) -> String {
@@ -35,10 +42,20 @@ pub fn read_all(s: &IStream) -> Vec<u8> {
     all
 }
 
-pub fn start(data: &Path) {
+/// `language` : langue choisie dans les réglages, ou vide pour suivre Windows.
+pub fn start(data: &Path, language: &str) {
     let opts = CoreWebView2EnvironmentOptions::default();
     unsafe {
         opts.set_are_browser_extensions_enabled(true);
+        // Le moteur nomme le chinois autrement.
+        let language = match language {
+            "zh-Hans" => "zh-CN",
+            "zh-Hant" => "zh-TW",
+            l => l,
+        };
+        if !language.is_empty() {
+            opts.set_language(language.into());
+        }
         let opts: ICoreWebView2EnvironmentOptions = opts.into();
         let done = CreateCoreWebView2EnvironmentCompletedHandler::create(Box::new(|r, env| {
             match (r, env) {
@@ -58,7 +75,7 @@ pub fn navigate(w: &ICoreWebView2, url: &str) -> bool {
     unsafe { w.Navigate(&HSTRING::from(url)).is_ok() }
 }
 
-pub fn create(env: &ICoreWebView2Environment, id: u32) {
+pub fn create(env: &ICoreWebView2Environment, id: u32, private: bool) {
     let done = CreateCoreWebView2ControllerCompletedHandler::create(Box::new(move |r, c| {
         match (r, c) {
             (Ok(()), Some(c)) => {
@@ -72,7 +89,17 @@ pub fn create(env: &ICoreWebView2Environment, id: u32) {
         Ok(())
     }));
     unsafe {
-        if let Err(e) = env.CreateCoreWebView2Controller(cur(), &done) {
+        // Si le mode privé échoue, on le dit : ne jamais ouvrir la page en mode normal à la place.
+        let r = if private {
+            env.cast::<ICoreWebView2Environment10>().and_then(|e| {
+                let o = e.CreateCoreWebView2ControllerOptions()?;
+                o.SetIsInPrivateModeEnabled(true)?;
+                e.CreateCoreWebView2ControllerWithOptions(cur(), &o, &done)
+            })
+        } else {
+            env.CreateCoreWebView2Controller(cur(), &done)
+        };
+        if let Err(e) = r {
             post(Action::Fatal(e.to_string()));
         }
     }
@@ -109,7 +136,11 @@ fn new_windows(w: &ICoreWebView2, id: u32) -> Result<()> {
                     // Gardé par Optimium : la page ouverte reste liée à celle qui l'ouvre (connexions OAuth).
                     a.SetHandled(true)?;
                     let d = a.GetDeferral()?;
-                    post(Action::Popup(id, a, d));
+                    // Le moteur ne dit pas comment le lien a été ouvert : on regarde Ctrl et la molette.
+                    let (ctrl, shift) =
+                        (GetAsyncKeyState(VK_CONTROL.0 as i32) < 0, GetAsyncKeyState(VK_SHIFT.0 as i32) < 0);
+                    let middle = MIDDLE.take().is_some_and(|t| t.elapsed() < Duration::from_secs(1));
+                    post(Action::Popup(id, a, d, (ctrl || middle) && !shift));
                 }
                 Ok(())
             })),
@@ -124,6 +155,37 @@ unsafe fn listen(c: &ICoreWebView2Controller, id: u32) -> Result<()> {
         keys(c, id)?;
         let w = c.CoreWebView2()?;
         new_windows(&w, id)?;
+        c.add_ZoomFactorChanged(
+            &ZoomFactorChangedEventHandler::create(Box::new(move |c, _| {
+                if let Some(c) = c {
+                    post(Action::Zoom(id, zoom(&c)));
+                }
+                Ok(())
+            })),
+            &mut t,
+        )?;
+        w.add_ProcessFailed(
+            &ProcessFailedEventHandler::create(Box::new(move |_, a| {
+                let Some(a) = a else { return Ok(()) };
+                let mut k = COREWEBVIEW2_PROCESS_FAILED_KIND::default();
+                a.ProcessFailedKind(&mut k)?;
+                mark(&format!("processus arrêté : {}", k.0));
+                match k {
+                    COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED => post(Action::EngineLost),
+                    COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED => post(Action::Crashed(id)),
+                    // Les autres processus sont relancés par le moteur lui-même.
+                    _ => {}
+                }
+                Ok(())
+            })),
+            &mut t,
+        )?;
+        let w8: ICoreWebView2_8 = w.cast()?;
+        w8.add_IsDocumentPlayingAudioChanged(
+            &IsDocumentPlayingAudioChangedEventHandler::create(Box::new(move |w, _| sound(w, id))),
+            &mut t,
+        )?;
+        w8.add_IsMutedChanged(&IsMutedChangedEventHandler::create(Box::new(move |w, _| sound(w, id))), &mut t)?;
         w.add_SourceChanged(
             &SourceChangedEventHandler::create(Box::new(move |w, _| {
                 if let Some(w) = w {
@@ -207,6 +269,118 @@ unsafe fn listen(c: &ICoreWebView2Controller, id: u32) -> Result<()> {
     Ok(())
 }
 
+fn sound(w: Option<ICoreWebView2>, id: u32) -> Result<()> {
+    if let Some(w) = w {
+        let w: ICoreWebView2_8 = w.cast()?;
+        let (mut on, mut muted) = (BOOL(0), BOOL(0));
+        unsafe {
+            w.IsDocumentPlayingAudio(&mut on)?;
+            w.IsMuted(&mut muted)?;
+        }
+        post(Action::Audio(id, on.as_bool(), muted.as_bool()));
+    }
+    Ok(())
+}
+
+pub fn mute(w: &ICoreWebView2, on: bool) {
+    unsafe {
+        let _ = w.cast::<ICoreWebView2_8>().and_then(|w| w.SetIsMuted(on));
+    }
+}
+
+pub fn zoom(c: &ICoreWebView2Controller) -> f64 {
+    let mut z = 1.0;
+    unsafe {
+        let _ = c.ZoomFactor(&mut z);
+    }
+    z
+}
+
+/// Réglages des mots de passe et des formulaires ; rien n'est retenu en navigation privée.
+pub fn settings(w: &ICoreWebView2, passwords: bool, fill: bool) {
+    unsafe {
+        if let Ok(s) = w.Settings().and_then(|s| s.cast::<ICoreWebView2Settings4>()) {
+            let _ = s.SetIsPasswordAutosaveEnabled(passwords);
+            let _ = s.SetIsGeneralAutofillEnabled(fill);
+        }
+    }
+}
+
+/// Le bloqueur étant une extension, la navigation privée s'appuie sur la protection du moteur.
+pub fn strict(w: &ICoreWebView2, on: bool) {
+    unsafe {
+        let _ = w.cast::<ICoreWebView2_13>().and_then(|w| w.Profile()?.cast::<ICoreWebView2Profile3>()).and_then(|p| {
+            p.SetPreferredTrackingPreventionLevel(if on {
+                COREWEBVIEW2_TRACKING_PREVENTION_LEVEL_STRICT
+            } else {
+                COREWEBVIEW2_TRACKING_PREVENTION_LEVEL_NONE
+            })
+        });
+    }
+}
+
+pub fn find(w: &ICoreWebView2) -> Result<()> {
+    unsafe {
+        let w28: ICoreWebView2_28 = w.cast()?;
+        let env: ICoreWebView2Environment15 = w.cast::<ICoreWebView2_2>()?.Environment()?.cast()?;
+        let o = env.CreateFindOptions()?;
+        w28.Find()?.Start(&o, &FindStartCompletedHandler::create(Box::new(|_| Ok(()))))
+    }
+}
+
+pub fn print(w: &ICoreWebView2) {
+    unsafe {
+        let _ = w.cast::<ICoreWebView2_16>().and_then(|w| w.ShowPrintUI(COREWEBVIEW2_PRINT_DIALOG_KIND_BROWSER));
+    }
+}
+
+pub fn downloads(w: &ICoreWebView2) {
+    unsafe {
+        let _ = w.cast::<ICoreWebView2_9>().and_then(|w| w.OpenDefaultDownloadDialog());
+    }
+}
+
+// ---------------------------------------------------------------- données d'un site
+
+fn origin(url: &str) -> String {
+    url.splitn(4, '/').take(3).collect::<Vec<_>>().join("/")
+}
+
+/// Remet caméra, position, notifications et le reste à « demander » pour ce site.
+pub fn reset_permissions(w: &ICoreWebView2, url: &str) -> Result<()> {
+    unsafe {
+        let p: ICoreWebView2Profile4 = w.cast::<ICoreWebView2_13>()?.Profile()?.cast()?;
+        let (site, page, p2) = (origin(url), w.clone(), p.clone());
+        p.GetNonDefaultPermissionSettings(&GetNonDefaultPermissionSettingsCompletedHandler::create(Box::new(
+            move |_, list| {
+                let Some(l) = list else { return Ok(()) };
+                let mut n = 0;
+                l.Count(&mut n)?;
+                for i in 0..n {
+                    let s = l.GetValueAtIndex(i)?;
+                    if origin(&string(|p| s.PermissionOrigin(p))) == site {
+                        let mut k = COREWEBVIEW2_PERMISSION_KIND::default();
+                        s.PermissionKind(&mut k)?;
+                        let done = SetPermissionStateCompletedHandler::create(Box::new(|_| Ok(())));
+                        p2.SetPermissionState(
+                            k, &HSTRING::from(site.as_str()), COREWEBVIEW2_PERMISSION_STATE_DEFAULT, &done,
+                        )?;
+                    }
+                }
+                page.Reload()
+            },
+        )))
+    }
+}
+
+/// Efface cookies, stockage et cache de ce site seulement, puis recharge la page.
+pub fn clear_site(w: &ICoreWebView2, url: &str) -> Result<()> {
+    let page = w.clone();
+    let args = serde_json::json!({ "origin": origin(url), "storageTypes": "all" }).to_string();
+    let done = CallDevToolsProtocolMethodCompletedHandler::create(Box::new(move |_, _| unsafe { page.Reload() }));
+    unsafe { w.CallDevToolsProtocolMethod(w!("Storage.clearDataForOrigin"), &HSTRING::from(args), &done) }
+}
+
 pub fn history(w: &ICoreWebView2) -> (bool, bool) {
     let (mut b, mut f) = (BOOL(0), BOOL(0));
     unsafe {
@@ -228,11 +402,11 @@ pub fn scheme(w: &ICoreWebView2, dark: bool) {
     }
 }
 
-pub fn clear_history(w: &ICoreWebView2) {
+pub fn clear(w: &ICoreWebView2, kinds: COREWEBVIEW2_BROWSING_DATA_KINDS) {
     unsafe {
         if let Ok(p) = w.cast::<ICoreWebView2_13>().and_then(|w| w.Profile()?.cast::<ICoreWebView2Profile2>()) {
             let done = ClearBrowsingDataCompletedHandler::create(Box::new(|_| Ok(())));
-            let _ = p.ClearBrowsingData(COREWEBVIEW2_BROWSING_DATA_KINDS_BROWSING_HISTORY, &done);
+            let _ = p.ClearBrowsingData(kinds, &done);
         }
     }
 }
