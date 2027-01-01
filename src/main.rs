@@ -36,7 +36,7 @@ use windows::{
     Win32::{
         Foundation::*,
         Graphics::{Dwm::*, Gdi::*},
-        System::{Com::*, DataExchange::*, LibraryLoader::*, Ole::OleInitialize, Registry::*},
+        System::{Com::*, DataExchange::*, LibraryLoader::*, Ole::OleInitialize, Registry::*, Threading::{GetCurrentProcess, TerminateProcess}},
         UI::{Accessibility::*, Controls::*, HiDpi::*, Input::KeyboardAndMouse::*, Shell::*, WindowsAndMessaging::*},
     },
     core::*,
@@ -2094,6 +2094,9 @@ fn main() -> Result<()> {
             }
             let _ = std::process::Command::new(exe).arg(maj::RESUME).spawn();
         }
+        // Tout est écrit et le moteur est fermé. Le nettoyage final de Windows, lui, échoue (ntdll, 0xC000000D) et
+        // son rapport d'erreur retenait le processus 5 secondes : on s'arrête net.
+        let _ = TerminateProcess(GetCurrentProcess(), 0);
     }
     Ok(())
 }
