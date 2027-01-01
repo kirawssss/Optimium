@@ -123,14 +123,12 @@ pub struct Futur {
     pub st: std::rc::Rc<Stage>,
     _target: DesktopWindowTarget,
     pub root: ContainerVisual,
-    /// Toute l'interface, d'un seul tenant.
-    world: ContainerVisual,
     ui: ContainerVisual,
     bg: Bg,
     cards: ContainerVisual,
     map: HashMap<u32, Card>,
     dying: Vec<(ContainerVisual, SpriteVisual)>,
-    /// Film terminé, qui finit de s'effacer.
+    /// Choix de l'interface, qui finit de s'effacer.
     veil: Option<(ContainerVisual, Instant)>,
     labels: ContainerVisual,
     sheet: Sprite,
@@ -277,7 +275,6 @@ impl Futur {
                 st: st.clone(),
                 _target: target,
                 root,
-                world,
                 ui,
                 bg: Bg { base, glows, shown: (1, false) },
                 cards,
@@ -402,35 +399,6 @@ fn previous(a: &App) -> Option<u32> {
 }
 
 impl Futur {
-    /// L'interface apparaît dans l'écran du film (`[x, y, échelle, arrondi]`), puis grandit jusqu'à la fenêtre.
-    /// Étapes : avant l'apparition, apparition, départ, arrivée.
-    pub fn emerge(&self, from: &[f32; 4], at: &[f32; 4], ms: u32) -> Result<()> {
-        let (st, [x, y, k, r]) = (&self.st, *from);
-        let clip = st.round()?;
-        clip.SetSize(v2(self.size.0 as f32, self.size.1 as f32))?;
-        st.clip(&self.world, &clip)?;
-        for axis in [h!("CornerRadius.X"), h!("CornerRadius.Y")] {
-            st.frames(&clip, axis, &[(0.0, r / k), (at[2], r / k), (at[3], 0.0), (1.0, 0.0)], ms, Some(Ease::InOut), false);
-        }
-        st.frames(&self.world, h!("Opacity"), &[(0.0, 0.0), (at[0], 0.0), (at[1], 1.0), (1.0, 1.0)], ms, None, false);
-        for (axis, v) in [(h!("Offset.X"), x), (h!("Offset.Y"), y)] {
-            st.frames(&self.world, axis, &[(0.0, v), (at[2], v), (at[3], 0.0), (1.0, 0.0)], ms, Some(Ease::InOut), false);
-        }
-        for axis in [h!("Scale.X"), h!("Scale.Y")] {
-            st.frames(&self.world, axis, &[(0.0, k), (at[2], k), (at[3], 1.0), (1.0, 1.0)], ms, Some(Ease::InOut), false);
-        }
-        Ok(())
-    }
-    /// Remet l'interface à sa place, même si le film a été interrompu.
-    pub fn arrive(&self) {
-        for p in [h!("Offset.X"), h!("Offset.Y"), h!("Scale.X"), h!("Scale.Y"), h!("Opacity")] {
-            self.st.stop(&self.world, p);
-        }
-        let _ = self.world.SetClip(None::<&CompositionClip>);
-        self.st.place(&self.world, 0.0, 0.0, 300, Ease::Out);
-        self.st.grow(&self.world, 1.0, 300, Ease::Out);
-        self.st.fade(&self.world, 1.0, 200);
-    }
     /// Laisse un élément s'effacer avant de le retirer de la scène.
     pub fn leave(&mut self, v: ContainerVisual) {
         self.veil = Some((v, Instant::now()));
@@ -1720,10 +1688,6 @@ pub fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> Option<LRESULT> {
                     SetTimer(Some(hwnd), SETTLE, 1000, None);
                 }
                 redraw();
-                done
-            }
-            WM_TIMER if crate::intro::is_timer(wp.0) => {
-                crate::intro::finish();
                 done
             }
             WM_TIMER if wp.0 == BLINK => {

@@ -14,7 +14,6 @@ mod lang;
 mod maj;
 mod panel;
 mod settings;
-mod son;
 mod stage;
 mod state;
 mod store;

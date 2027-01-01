@@ -274,7 +274,6 @@ pub struct Painter {
     pub letter: IDWriteTextFormat,
     /// Champ unique du mode futur.
     pub field: IDWriteTextFormat,
-    pub year: IDWriteTextFormat,
     dw: IDWriteFactory,
 }
 
@@ -345,7 +344,6 @@ impl Painter {
                 title: fmt("Segoe UI Variable Display", 26.0, 600, false)?,
                 strong: fmt("Segoe UI Variable Text", 13.0, 600, false)?,
                 letter: fmt("Segoe UI Variable Display", 20.0, 600, true)?,
-                year: fmt("Segoe UI Variable Display", 78.0, 300, true)?,
                 field: fmt("Segoe UI Variable Display", 19.0, 400, false)?,
                 label,
                 note,

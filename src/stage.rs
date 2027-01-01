@@ -295,20 +295,6 @@ impl Stage {
             o.cast::<CompositionObject>()?.StartAnimation(prop, &a)
         })();
     }
-    /// Valeurs communes, suivies par toutes les animations liées avec `bind`.
-    pub fn values(&self, names: &[&str]) -> Result<CompositionPropertySet> {
-        let set = self.c.CreatePropertySet()?;
-        for n in names {
-            set.InsertScalar(&HSTRING::from(*n), 0.0)?;
-        }
-        Ok(set)
-    }
-    /// Lie une propriété à une formule où `t` désigne ces valeurs : le compositeur la calcule à chaque image.
-    pub fn bind(&self, o: &impl Interface, prop: &HSTRING, formula: &str, t: &CompositionPropertySet) -> Result<()> {
-        let a = self.c.CreateExpressionAnimationWithExpression(&HSTRING::from(formula))?;
-        a.SetReferenceParameter(h!("t"), t)?;
-        o.cast::<CompositionObject>()?.StartAnimation(prop, &a)
-    }
     pub fn tint(&self, o: &impl Interface, to: Color, ms: u32) {
         let _ = (|| {
             let a = self.c.CreateColorKeyFrameAnimation()?;
