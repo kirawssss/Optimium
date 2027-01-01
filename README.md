@@ -9,7 +9,8 @@ A lightweight web browser for Windows, written in Rust. The interface is native 
 - Private windows that leave nothing behind, with strict tracking protection
 - Built-in ad blocker (EasyList, EasyPrivacy, Liste FR)
 - Pinned tabs, tear-off tabs, muted tabs, and sleeping inactive tabs
-- History, favorites (with import from Brave, Chrome, Edge, Opera and Vivaldi), frequent sites, session restore
+- History, favorites, frequent sites, session restore
+- Import from Brave, Chrome, Edge, Opera and Vivaldi: favorites, history, extensions, search engine, zoom levels and settings. Passwords are imported from the CSV file your browser exports
 - Downloads, find in page, printing, PDF, zoom remembered per site
 - Unpacked Chrome extensions: drop them into `data/extensions`
 - Site shortcuts in the address bar: `!yt`, `!w`, `!gh`, `!m` and more
@@ -47,4 +48,5 @@ cargo build --release
 - Extensions that rely on `chrome.userScripts` (Tampermonkey) or on a side panel do not fully work.
 - Extensions see each tab as a separate window.
 - Private windows do not run extensions.
-- Passwords are stored by WebView2, encrypted with your Windows account. They cannot be listed one by one, imported from another browser, or synced.
+- Passwords are stored by WebView2, encrypted with your Windows account. They cannot be listed one by one or synced.
+- Open sign-ins (cookies) and extension data are not imported: browsers protect them. Sign in again once on each site.

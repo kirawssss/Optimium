@@ -69,11 +69,11 @@ Saved passwords
 Everything
 Put inactive tabs to sleep
 Never
-Import favorites
+Import from another browser
 Sign in to Google
 This cannot be undone.
 Show frequent sites on new tabs
-Favorites added:
+Import complete
 Interface
 Classic mode
 Future mode
@@ -87,6 +87,12 @@ Release to come back
 Click to search. Pull down to see the page behind.
 Install
 Later
+Import passwords (CSV file)
+Extensions
+In your other browser, export your passwords to a CSV file, then choose that file here. Optimium will restart.
+Passwords added:
+This file contains your passwords in plain text. Delete it now?
+No password could be imported from this file.
 
 [fr]
 Nouvel onglet
@@ -159,11 +165,11 @@ Mots de passe enregistrés
 Tout
 Mettre en veille les onglets inactifs
 Jamais
-Importer des favoris
+Importer depuis un autre navigateur
 Se connecter à Google
 Cette action est définitive.
 Afficher les sites fréquents dans les nouveaux onglets
-Favoris ajoutés :
+Import terminé
 Interface
 Mode classique
 Mode futur
@@ -177,6 +183,12 @@ Relâchez pour revenir
 Cliquez pour chercher. Tirez vers le bas pour voir la page derrière.
 Installer
 Plus tard
+Importer des mots de passe (fichier CSV)
+Extensions
+Dans votre autre navigateur, exportez vos mots de passe dans un fichier CSV, puis choisissez ce fichier ici. Optimium va redémarrer.
+Mots de passe ajoutés :
+Ce fichier contient vos mots de passe en clair. Le supprimer maintenant ?
+Aucun mot de passe n'a pu être importé depuis ce fichier.
 
 [es]
 Nueva pestaña
@@ -249,11 +261,11 @@ Contraseñas guardadas
 Todo
 Suspender las pestañas inactivas
 Nunca
-Importar favoritos
+Importar desde otro navegador
 Iniciar sesión en Google
 Esta acción no se puede deshacer.
 Mostrar sitios frecuentes en pestañas nuevas
-Favoritos añadidos:
+Importación completada
 Interfaz
 Modo clásico
 Modo futuro
@@ -267,6 +279,12 @@ Suelta para volver
 Haz clic para buscar. Tira hacia abajo para ver la página de detrás.
 Instalar
 Más tarde
+Importar contraseñas (archivo CSV)
+Extensiones
+En su otro navegador, exporte sus contraseñas a un archivo CSV y elija ese archivo aquí. Optimium se reiniciará.
+Contraseñas añadidas:
+Este archivo contiene sus contraseñas sin cifrar. ¿Eliminarlo ahora?
+No se pudo importar ninguna contraseña de este archivo.
 
 [pt-BR]
 Nova guia
@@ -339,11 +357,11 @@ Senhas salvas
 Tudo
 Suspender guias inativas
 Nunca
-Importar favoritos
+Importar de outro navegador
 Fazer login no Google
 Esta ação não pode ser desfeita.
 Mostrar sites frequentes em novas guias
-Favoritos adicionados:
+Importação concluída
 Interface
 Modo clássico
 Modo futuro
@@ -357,6 +375,12 @@ Solte para voltar
 Clique para pesquisar. Puxe para baixo para ver a página de trás.
 Instalar
 Mais tarde
+Importar senhas (arquivo CSV)
+Extensões
+No outro navegador, exporte suas senhas para um arquivo CSV e escolha esse arquivo aqui. O Optimium será reiniciado.
+Senhas adicionadas:
+Este arquivo contém suas senhas sem criptografia. Excluir agora?
+Nenhuma senha pôde ser importada deste arquivo.
 
 [pt-PT]
 Novo separador
@@ -429,11 +453,11 @@ Palavras-passe guardadas
 Tudo
 Suspender separadores inativos
 Nunca
-Importar favoritos
+Importar de outro navegador
 Iniciar sessão no Google
 Esta ação não pode ser anulada.
 Mostrar sites frequentes em novos separadores
-Favoritos adicionados:
+Importação concluída
 Interface
 Modo clássico
 Modo futuro
@@ -447,6 +471,12 @@ Solte para voltar
 Clique para pesquisar. Puxe para baixo para ver a página de trás.
 Instalar
 Mais tarde
+Importar palavras-passe (ficheiro CSV)
+Extensões
+No outro navegador, exporte as suas palavras-passe para um ficheiro CSV e escolha esse ficheiro aqui. O Optimium será reiniciado.
+Palavras-passe adicionadas:
+Este ficheiro contém as suas palavras-passe sem encriptação. Eliminar agora?
+Não foi possível importar nenhuma palavra-passe deste ficheiro.
 
 [de]
 Neuer Tab
@@ -519,11 +549,11 @@ Gespeicherte Passwörter
 Alles
 Inaktive Tabs in den Ruhezustand versetzen
 Nie
-Favoriten importieren
+Aus einem anderen Browser importieren
 Bei Google anmelden
 Dies kann nicht rückgängig gemacht werden.
 Häufig besuchte Websites in neuen Tabs anzeigen
-Hinzugefügte Favoriten:
+Import abgeschlossen
 Oberfläche
 Klassischer Modus
 Zukunftsmodus
@@ -537,6 +567,12 @@ Loslassen, um zurückzukehren
 Klicke, um zu suchen. Ziehe nach unten, um die Seite dahinter zu sehen.
 Installieren
 Später
+Passwörter importieren (CSV-Datei)
+Erweiterungen
+Exportieren Sie Ihre Passwörter im anderen Browser in eine CSV-Datei und wählen Sie diese Datei hier aus. Optimium wird neu gestartet.
+Hinzugefügte Passwörter:
+Diese Datei enthält Ihre Passwörter im Klartext. Jetzt löschen?
+Aus dieser Datei konnte kein Passwort importiert werden.
 
 [it]
 Nuova scheda
@@ -609,11 +645,11 @@ Password salvate
 Tutto
 Sospendi le schede inattive
 Mai
-Importa preferiti
+Importa da un altro browser
 Accedi a Google
 L'operazione non può essere annullata.
 Mostra i siti frequenti nelle nuove schede
-Preferiti aggiunti:
+Importazione completata
 Interfaccia
 Modalità classica
 Modalità futura
@@ -627,6 +663,12 @@ Rilascia per tornare
 Fai clic per cercare. Tira verso il basso per vedere la pagina dietro.
 Installa
 Più tardi
+Importa password (file CSV)
+Estensioni
+Nell'altro browser, esporta le password in un file CSV, poi scegli qui quel file. Optimium verrà riavviato.
+Password aggiunte:
+Questo file contiene le tue password in chiaro. Eliminarlo ora?
+Non è stato possibile importare alcuna password da questo file.
 
 [nl]
 Nieuw tabblad
@@ -699,11 +741,11 @@ Opgeslagen wachtwoorden
 Alles
 Inactieve tabbladen in slaapstand zetten
 Nooit
-Favorieten importeren
+Importeren uit een andere browser
 Inloggen bij Google
 Dit kan niet ongedaan worden gemaakt.
 Vaak bezochte sites tonen op nieuwe tabbladen
-Toegevoegde favorieten:
+Importeren voltooid
 Interface
 Klassieke modus
 Toekomstmodus
@@ -717,6 +759,12 @@ Laat los om terug te gaan
 Klik om te zoeken. Trek omlaag om de pagina erachter te zien.
 Installeren
 Later
+Wachtwoorden importeren (CSV-bestand)
+Extensies
+Exporteer je wachtwoorden in je andere browser naar een CSV-bestand en kies dat bestand hier. Optimium wordt opnieuw gestart.
+Toegevoegde wachtwoorden:
+Dit bestand bevat je wachtwoorden als leesbare tekst. Nu verwijderen?
+Er kon geen wachtwoord uit dit bestand worden geïmporteerd.
 
 [pl]
 Nowa karta
@@ -789,11 +837,11 @@ Zapisane hasła
 Wszystko
 Usypiaj nieaktywne karty
 Nigdy
-Importuj ulubione
+Importuj z innej przeglądarki
 Zaloguj się do Google
 Tej operacji nie można cofnąć.
 Pokazuj częste witryny na nowych kartach
-Dodane ulubione:
+Import zakończony
 Interfejs
 Tryb klasyczny
 Tryb przyszłości
@@ -807,6 +855,12 @@ Puść, aby wrócić
 Kliknij, aby wyszukać. Pociągnij w dół, aby zobaczyć stronę z tyłu.
 Zainstaluj
 Później
+Importuj hasła (plik CSV)
+Rozszerzenia
+W drugiej przeglądarce wyeksportuj hasła do pliku CSV, a następnie wybierz ten plik tutaj. Optimium uruchomi się ponownie.
+Dodane hasła:
+Ten plik zawiera Twoje hasła w postaci jawnej. Usunąć go teraz?
+Nie udało się zaimportować żadnego hasła z tego pliku.
 
 [cs]
 Nová karta
@@ -879,11 +933,11 @@ Uložená hesla
 Vše
 Uspávat neaktivní karty
 Nikdy
-Importovat oblíbené
+Importovat z jiného prohlížeče
 Přihlásit se ke Googlu
 Tuto akci nelze vrátit zpět.
 Zobrazovat časté weby na nových kartách
-Přidané oblíbené položky:
+Import dokončen
 Rozhraní
 Klasický režim
 Režim budoucnosti
@@ -897,6 +951,12 @@ Uvolněním se vrátíte
 Kliknutím hledejte. Tažením dolů uvidíte stránku vzadu.
 Nainstalovat
 Později
+Importovat hesla (soubor CSV)
+Rozšíření
+V druhém prohlížeči exportujte hesla do souboru CSV a pak tento soubor vyberte zde. Optimium se restartuje.
+Přidaná hesla:
+Tento soubor obsahuje vaše hesla v čitelné podobě. Smazat ho nyní?
+Z tohoto souboru se nepodařilo importovat žádné heslo.
 
 [sk]
 Nová karta
@@ -969,11 +1029,11 @@ Uložené heslá
 Všetko
 Uspávať neaktívne karty
 Nikdy
-Importovať obľúbené
+Importovať z iného prehliadača
 Prihlásiť sa do Googlu
 Túto akciu nemožno vrátiť späť.
 Zobrazovať časté stránky na nových kartách
-Pridané obľúbené položky:
+Import dokončený
 Rozhranie
 Klasický režim
 Režim budúcnosti
@@ -987,6 +1047,12 @@ Uvoľnením sa vrátite
 Kliknutím hľadajte. Potiahnutím nadol uvidíte stránku vzadu.
 Nainštalovať
 Neskôr
+Importovať heslá (súbor CSV)
+Rozšírenia
+V druhom prehliadači exportujte heslá do súboru CSV a potom tento súbor vyberte tu. Optimium sa reštartuje.
+Pridané heslá:
+Tento súbor obsahuje vaše heslá v čitateľnej podobe. Odstrániť ho teraz?
+Z tohto súboru sa nepodarilo importovať žiadne heslo.
 
 [hu]
 Új lap
@@ -1059,11 +1125,11 @@ Mentett jelszavak
 Minden
 Inaktív lapok altatása
 Soha
-Kedvencek importálása
+Importálás másik böngészőből
 Bejelentkezés a Google-ba
 Ez nem vonható vissza.
 Gyakori webhelyek megjelenítése az új lapokon
-Hozzáadott kedvencek:
+Az importálás kész
 Felület
 Klasszikus mód
 Jövő mód
@@ -1077,6 +1143,12 @@ Engedd el a visszatéréshez
 Kattints a kereséshez. Húzd lefelé a mögötte lévő oldal megtekintéséhez.
 Telepítés
 Később
+Jelszavak importálása (CSV-fájl)
+Bővítmények
+Exportálja jelszavait a másik böngészőben CSV-fájlba, majd válassza ki itt a fájlt. Az Optimium újraindul.
+Hozzáadott jelszavak:
+Ez a fájl titkosítatlanul tartalmazza a jelszavait. Törli most?
+Ebből a fájlból egyetlen jelszót sem sikerült importálni.
 
 [ro]
 Filă nouă
@@ -1149,11 +1221,11 @@ Parole salvate
 Tot
 Suspendă filele inactive
 Niciodată
-Importă preferințe
+Importă din alt browser
 Conectează-te la Google
 Acțiunea nu poate fi anulată.
 Afișează site-urile frecvente în filele noi
-Preferințe adăugate:
+Import finalizat
 Interfață
 Mod clasic
 Mod viitor
@@ -1167,6 +1239,12 @@ Eliberează pentru a reveni
 Fă clic pentru a căuta. Trage în jos pentru a vedea pagina din spate.
 Instalează
 Mai târziu
+Importă parole (fișier CSV)
+Extensii
+În celălalt browser, exportați parolele într-un fișier CSV, apoi alegeți fișierul aici. Optimium va reporni.
+Parole adăugate:
+Acest fișier conține parolele dvs. necriptate. Îl ștergeți acum?
+Nicio parolă nu a putut fi importată din acest fișier.
 
 [sv]
 Ny flik
@@ -1239,11 +1317,11 @@ Sparade lösenord
 Allt
 Försätt inaktiva flikar i viloläge
 Aldrig
-Importera favoriter
+Importera från en annan webbläsare
 Logga in på Google
 Detta kan inte ångras.
 Visa ofta besökta webbplatser på nya flikar
-Tillagda favoriter:
+Importen är klar
 Gränssnitt
 Klassiskt läge
 Framtidsläge
@@ -1257,6 +1335,12 @@ Släpp för att gå tillbaka
 Klicka för att söka. Dra nedåt för att se sidan bakom.
 Installera
 Senare
+Importera lösenord (CSV-fil)
+Tillägg
+Exportera dina lösenord till en CSV-fil i den andra webbläsaren och välj sedan filen här. Optimium startas om.
+Tillagda lösenord:
+Filen innehåller dina lösenord i klartext. Vill du ta bort den nu?
+Inget lösenord kunde importeras från filen.
 
 [da]
 Ny fane
@@ -1329,11 +1413,11 @@ Gemte adgangskoder
 Alt
 Sæt inaktive faner i dvale
 Aldrig
-Importér favoritter
+Importér fra en anden browser
 Log ind på Google
 Dette kan ikke fortrydes.
 Vis ofte besøgte websteder på nye faner
-Tilføjede favoritter:
+Importen er fuldført
 Grænseflade
 Klassisk tilstand
 Fremtidstilstand
@@ -1347,6 +1431,12 @@ Slip for at vende tilbage
 Klik for at søge. Træk ned for at se siden bagved.
 Installer
 Senere
+Importér adgangskoder (CSV-fil)
+Udvidelser
+Eksportér dine adgangskoder til en CSV-fil i den anden browser, og vælg derefter filen her. Optimium genstarter.
+Tilføjede adgangskoder:
+Filen indeholder dine adgangskoder i klartekst. Vil du slette den nu?
+Ingen adgangskode kunne importeres fra filen.
 
 [nb]
 Ny fane
@@ -1419,11 +1509,11 @@ Lagrede passord
 Alt
 Sett inaktive faner i dvale
 Aldri
-Importer favoritter
+Importer fra en annen nettleser
 Logg på Google
 Dette kan ikke angres.
 Vis ofte besøkte nettsteder på nye faner
-Favoritter lagt til:
+Importen er fullført
 Grensesnitt
 Klassisk modus
 Fremtidsmodus
@@ -1437,6 +1527,12 @@ Slipp for å gå tilbake
 Klikk for å søke. Dra ned for å se siden bak.
 Installer
 Senere
+Importer passord (CSV-fil)
+Utvidelser
+Eksporter passordene dine til en CSV-fil i den andre nettleseren, og velg deretter filen her. Optimium starter på nytt.
+Passord lagt til:
+Filen inneholder passordene dine i klartekst. Vil du slette den nå?
+Ingen passord kunne importeres fra filen.
 
 [fi]
 Uusi välilehti
@@ -1509,11 +1605,11 @@ Tallennetut salasanat
 Kaikki
 Aseta käyttämättömät välilehdet lepotilaan
 Ei koskaan
-Tuo suosikit
+Tuo toisesta selaimesta
 Kirjaudu Googleen
 Tätä ei voi kumota.
 Näytä usein käytetyt sivustot uusissa välilehdissä
-Lisätyt suosikit:
+Tuonti valmis
 Käyttöliittymä
 Klassinen tila
 Tulevaisuustila
@@ -1527,6 +1623,12 @@ Palaa vapauttamalla
 Hae napsauttamalla. Vedä alas nähdäksesi takana olevan sivun.
 Asenna
 Myöhemmin
+Tuo salasanat (CSV-tiedosto)
+Laajennukset
+Vie salasanasi toisessa selaimessa CSV-tiedostoon ja valitse tiedosto tässä. Optimium käynnistyy uudelleen.
+Lisätyt salasanat:
+Tämä tiedosto sisältää salasanasi selkokielisinä. Poistetaanko se nyt?
+Tästä tiedostosta ei voitu tuoda yhtään salasanaa.
 
 [el]
 Νέα καρτέλα
@@ -1599,11 +1701,11 @@ Cookie και δεδομένα ιστότοπων
 Όλα
 Αναστολή ανενεργών καρτελών
 Ποτέ
-Εισαγωγή αγαπημένων
+Εισαγωγή από άλλο πρόγραμμα περιήγησης
 Σύνδεση στο Google
 Η ενέργεια δεν αναιρείται.
 Εμφάνιση συχνών ιστότοπων στις νέες καρτέλες
-Αγαπημένα που προστέθηκαν:
+Η εισαγωγή ολοκληρώθηκε
 Περιβάλλον
 Κλασική λειτουργία
 Λειτουργία του μέλλοντος
@@ -1617,6 +1719,12 @@ Cookie και δεδομένα ιστότοπων
 Κάντε κλικ για αναζήτηση. Τραβήξτε προς τα κάτω για να δείτε την πίσω σελίδα.
 Εγκατάσταση
 Αργότερα
+Εισαγωγή κωδικών πρόσβασης (αρχείο CSV)
+Επεκτάσεις
+Στο άλλο πρόγραμμα περιήγησης, εξαγάγετε τους κωδικούς πρόσβασης σε αρχείο CSV και επιλέξτε το εδώ. Το Optimium θα επανεκκινηθεί.
+Κωδικοί που προστέθηκαν:
+Αυτό το αρχείο περιέχει τους κωδικούς σας χωρίς κρυπτογράφηση. Διαγραφή τώρα;
+Δεν ήταν δυνατή η εισαγωγή κωδικών από αυτό το αρχείο.
 
 [tr]
 Yeni sekme
@@ -1689,11 +1797,11 @@ Kayıtlı parolalar
 Her şey
 Etkin olmayan sekmeleri uyku moduna al
 Hiçbir zaman
-Sık kullanılanları içe aktar
+Başka bir tarayıcıdan içe aktar
 Google'da oturum aç
 Bu işlem geri alınamaz.
 Yeni sekmelerde sık ziyaret edilen siteleri göster
-Eklenen sık kullanılanlar:
+İçe aktarma tamamlandı
 Arayüz
 Klasik mod
 Gelecek modu
@@ -1707,6 +1815,12 @@ Geri dönmek için bırakın
 Aramak için tıklayın. Arkadaki sayfayı görmek için aşağı çekin.
 Yükle
 Sonra
+Parolaları içe aktar (CSV dosyası)
+Uzantılar
+Diğer tarayıcınızda parolalarınızı bir CSV dosyasına aktarın, ardından bu dosyayı burada seçin. Optimium yeniden başlatılacak.
+Eklenen parolalar:
+Bu dosya parolalarınızı şifresiz olarak içeriyor. Şimdi silinsin mi?
+Bu dosyadan hiçbir parola içe aktarılamadı.
 
 [ru]
 Новая вкладка
@@ -1779,11 +1893,11 @@ Ctrl Shift
 Всё
 Усыплять неактивные вкладки
 Никогда
-Импортировать избранное
+Импортировать из другого браузера
 Войти в Google
 Это действие нельзя отменить.
 Показывать частые сайты в новых вкладках
-Добавлено в избранное:
+Импорт завершён
 Интерфейс
 Классический режим
 Режим будущего
@@ -1797,6 +1911,12 @@ Ctrl Shift
 Нажмите для поиска. Потяните вниз, чтобы увидеть страницу позади.
 Установить
 Позже
+Импортировать пароли (файл CSV)
+Расширения
+В другом браузере экспортируйте пароли в файл CSV, затем выберите этот файл здесь. Optimium перезапустится.
+Добавлено паролей:
+Этот файл содержит ваши пароли в открытом виде. Удалить его сейчас?
+Не удалось импортировать пароли из этого файла.
 
 [uk]
 Нова вкладка
@@ -1869,11 +1989,11 @@ Ctrl Shift
 Усе
 Присипляти неактивні вкладки
 Ніколи
-Імпортувати вибране
+Імпортувати з іншого браузера
 Увійти в Google
 Цю дію не можна скасувати.
 Показувати часті сайти в нових вкладках
-Додано до вибраного:
+Імпорт завершено
 Інтерфейс
 Класичний режим
 Режим майбутнього
@@ -1887,6 +2007,12 @@ Ctrl Shift
 Натисніть для пошуку. Потягніть униз, щоб побачити сторінку позаду.
 Установити
 Пізніше
+Імпортувати паролі (файл CSV)
+Розширення
+В іншому браузері експортуйте паролі у файл CSV, а потім виберіть цей файл тут. Optimium перезапуститься.
+Додано паролів:
+Цей файл містить ваші паролі у відкритому вигляді. Видалити його зараз?
+Не вдалося імпортувати паролі з цього файлу.
 
 [ar]
 علامة تبويب جديدة
@@ -1959,11 +2085,11 @@ Ctrl Shift
 الكل
 وضع علامات التبويب غير النشطة في السكون
 أبدًا
-استيراد المفضلة
+الاستيراد من متصفح آخر
 تسجيل الدخول إلى Google
 لا يمكن التراجع عن هذا الإجراء.
 عرض المواقع المتكررة في علامات التبويب الجديدة
-المفضلة المضافة:
+اكتمل الاستيراد
 الواجهة
 الوضع الكلاسيكي
 وضع المستقبل
@@ -1977,6 +2103,12 @@ Ctrl Shift
 انقر للبحث. اسحب للأسفل لرؤية الصفحة الخلفية.
 تثبيت
 لاحقًا
+استيراد كلمات المرور (ملف CSV)
+الإضافات
+في متصفحك الآخر، صدّر كلمات المرور إلى ملف CSV، ثم اختر هذا الملف هنا. ستتم إعادة تشغيل Optimium.
+كلمات المرور المضافة:
+يحتوي هذا الملف على كلمات مرورك دون تشفير. هل تريد حذفه الآن؟
+تعذّر استيراد أي كلمة مرور من هذا الملف.
 
 [he]
 כרטיסייה חדשה
@@ -2049,11 +2181,11 @@ Ctrl Shift
 הכול
 הרדמת כרטיסיות לא פעילות
 אף פעם
-ייבוא מועדפים
+ייבוא מדפדפן אחר
 כניסה ל-Google
 לא ניתן לבטל פעולה זו.
 הצגת אתרים נפוצים בכרטיסיות חדשות
-מועדפים שנוספו:
+הייבוא הושלם
 ממשק
 מצב קלאסי
 מצב עתידי
@@ -2067,6 +2199,12 @@ Ctrl Shift
 לחצו לחיפוש. משכו למטה כדי לראות את הדף שמאחור.
 התקנה
 אחר כך
+ייבוא סיסמאות (קובץ CSV)
+תוספים
+בדפדפן האחר, יש לייצא את הסיסמאות לקובץ CSV ואז לבחור את הקובץ כאן. Optimium יופעל מחדש.
+סיסמאות שנוספו:
+הקובץ מכיל את הסיסמאות שלך ללא הצפנה. למחוק אותו עכשיו?
+לא ניתן היה לייבא אף סיסמה מהקובץ.
 
 [hi]
 नया टैब
@@ -2139,11 +2277,11 @@ Optimium को डिफ़ॉल्ट ब्राउज़र बनाए�
 सब कुछ
 निष्क्रिय टैब को स्लीप में डालें
 कभी नहीं
-पसंदीदा इंपोर्ट करें
+दूसरे ब्राउज़र से आयात करें
 Google में साइन इन करें
 इसे वापस नहीं लाया जा सकता।
 नए टैब पर अक्सर देखी जाने वाली साइटें दिखाएँ
-जोड़े गए पसंदीदा:
+आयात पूरा हुआ
 इंटरफ़ेस
 क्लासिक मोड
 भविष्य मोड
@@ -2157,6 +2295,12 @@ Google में साइन इन करें
 खोजने के लिए क्लिक करें। पीछे का पेज देखने के लिए नीचे खींचें।
 इंस्टॉल करें
 बाद में
+पासवर्ड आयात करें (CSV फ़ाइल)
+एक्सटेंशन
+अपने दूसरे ब्राउज़र में पासवर्ड को CSV फ़ाइल में निर्यात करें, फिर वह फ़ाइल यहाँ चुनें। Optimium फिर से शुरू होगा।
+जोड़े गए पासवर्ड:
+इस फ़ाइल में आपके पासवर्ड बिना एन्क्रिप्शन के हैं। इसे अभी हटाएँ?
+इस फ़ाइल से कोई पासवर्ड आयात नहीं हो सका।
 
 [id]
 Tab baru
@@ -2229,11 +2373,11 @@ Sandi tersimpan
 Semuanya
 Tidurkan tab yang tidak aktif
 Jangan pernah
-Impor favorit
+Impor dari browser lain
 Login ke Google
 Tindakan ini tidak dapat dibatalkan.
 Tampilkan situs yang sering dikunjungi di tab baru
-Favorit ditambahkan:
+Impor selesai
 Antarmuka
 Mode klasik
 Mode masa depan
@@ -2247,6 +2391,12 @@ Lepaskan untuk kembali
 Klik untuk menelusuri. Tarik ke bawah untuk melihat halaman di belakang.
 Instal
 Nanti
+Impor sandi (file CSV)
+Ekstensi
+Di browser lain, ekspor sandi Anda ke file CSV, lalu pilih file itu di sini. Optimium akan dimulai ulang.
+Sandi ditambahkan:
+File ini berisi sandi Anda tanpa enkripsi. Hapus sekarang?
+Tidak ada sandi yang dapat diimpor dari file ini.
 
 [vi]
 Thẻ mới
@@ -2319,11 +2469,11 @@ Mật khẩu đã lưu
 Tất cả
 Cho thẻ không hoạt động ngủ
 Không bao giờ
-Nhập mục yêu thích
+Nhập từ trình duyệt khác
 Đăng nhập vào Google
 Không thể hoàn tác thao tác này.
 Hiện các trang web thường truy cập trên thẻ mới
-Mục yêu thích đã thêm:
+Đã nhập xong
 Giao diện
 Chế độ cổ điển
 Chế độ tương lai
@@ -2337,6 +2487,12 @@ Thả ra để quay lại
 Nhấp để tìm kiếm. Kéo xuống để xem trang phía sau.
 Cài đặt
 Để sau
+Nhập mật khẩu (tệp CSV)
+Tiện ích mở rộng
+Trong trình duyệt kia, hãy xuất mật khẩu ra tệp CSV rồi chọn tệp đó tại đây. Optimium sẽ khởi động lại.
+Mật khẩu đã thêm:
+Tệp này chứa mật khẩu của bạn ở dạng không mã hóa. Xóa ngay?
+Không thể nhập mật khẩu nào từ tệp này.
 
 [th]
 แท็บใหม่
@@ -2409,11 +2565,11 @@ Ctrl Shift
 ทั้งหมด
 พักแท็บที่ไม่ได้ใช้งาน
 ไม่เลย
-นำเข้ารายการโปรด
+นำเข้าจากเบราว์เซอร์อื่น
 ลงชื่อเข้าใช้ Google
 การดำเนินการนี้ย้อนกลับไม่ได้
 แสดงเว็บไซต์ที่เข้าบ่อยในแท็บใหม่
-รายการโปรดที่เพิ่ม:
+นำเข้าเสร็จแล้ว
 อินเทอร์เฟซ
 โหมดคลาสสิก
 โหมดอนาคต
@@ -2427,6 +2583,12 @@ Ctrl Shift
 คลิกเพื่อค้นหา ดึงลงเพื่อดูหน้าที่อยู่ด้านหลัง
 ติดตั้ง
 ไว้ทีหลัง
+นำเข้ารหัสผ่าน (ไฟล์ CSV)
+ส่วนขยาย
+ในเบราว์เซอร์อื่น ให้ส่งออกรหัสผ่านเป็นไฟล์ CSV แล้วเลือกไฟล์นั้นที่นี่ Optimium จะเริ่มใหม่
+รหัสผ่านที่เพิ่ม:
+ไฟล์นี้มีรหัสผ่านของคุณแบบไม่เข้ารหัส ลบเลยหรือไม่
+ไม่สามารถนำเข้ารหัสผ่านจากไฟล์นี้ได้
 
 [ja]
 新しいタブ
@@ -2499,11 +2661,11 @@ Cookie とサイトのデータ
 すべて
 使っていないタブをスリープ
 しない
-お気に入りをインポート
+ほかのブラウザーからインポート
 Google にログイン
 この操作は元に戻せません。
 新しいタブによく使うサイトを表示
-追加したお気に入り:
+インポートが完了しました
 インターフェース
 クラシックモード
 未来モード
@@ -2517,6 +2679,12 @@ Google にログイン
 クリックで検索。下に引くと後ろのページが見えます。
 インストール
 後で
+パスワードをインポート (CSV ファイル)
+拡張機能
+ほかのブラウザーでパスワードを CSV ファイルに書き出し、そのファイルをここで選んでください。Optimium は再起動します。
+追加したパスワード:
+このファイルにはパスワードが暗号化されずに含まれています。今すぐ削除しますか?
+このファイルからパスワードをインポートできませんでした。
 
 [ko]
 새 탭
@@ -2589,11 +2757,11 @@ Optimium을 기본 브라우저로 설정
 전체
 비활성 탭을 절전 모드로 전환
 안 함
-즐겨찾기 가져오기
+다른 브라우저에서 가져오기
 Google에 로그인
 이 작업은 취소할 수 없습니다.
 새 탭에 자주 가는 사이트 표시
-추가된 즐겨찾기:
+가져오기 완료
 인터페이스
 클래식 모드
 미래 모드
@@ -2607,6 +2775,12 @@ Google에 로그인
 클릭하여 검색하세요. 아래로 당기면 뒤쪽 페이지가 보입니다.
 설치
 나중에
+비밀번호 가져오기(CSV 파일)
+확장 프로그램
+다른 브라우저에서 비밀번호를 CSV 파일로 내보낸 다음 여기에서 그 파일을 선택하세요. Optimium이 다시 시작됩니다.
+추가된 비밀번호:
+이 파일에는 비밀번호가 암호화되지 않은 상태로 들어 있습니다. 지금 삭제할까요?
+이 파일에서 비밀번호를 가져올 수 없습니다.
 
 [zh-Hans]
 新建标签页
@@ -2679,11 +2853,11 @@ Cookie 和网站数据
 全部
 让不活动的标签页休眠
 从不
-导入收藏夹
+从其他浏览器导入
 登录 Google
 此操作无法撤消。
 在新标签页中显示常用网站
-已添加的收藏:
+导入完成
 界面
 经典模式
 未来模式
@@ -2697,6 +2871,12 @@ Cookie 和网站数据
 点击即可搜索。向下拉可查看后面的页面。
 安装
 稍后
+导入密码（CSV 文件）
+扩展程序
+请在其他浏览器中将密码导出为 CSV 文件，然后在此选择该文件。Optimium 将重新启动。
+已添加的密码:
+此文件以明文形式包含您的密码。立即删除？
+无法从此文件导入任何密码。
 
 [zh-Hant]
 新分頁
@@ -2769,11 +2949,11 @@ Cookie 和網站資料
 全部
 讓非使用中的分頁休眠
 永不
-匯入我的最愛
+從其他瀏覽器匯入
 登入 Google
 此動作無法復原。
 在新分頁顯示常用網站
-已新增的我的最愛:
+匯入完成
 介面
 經典模式
 未來模式
@@ -2787,3 +2967,9 @@ Cookie 和網站資料
 點按即可搜尋。向下拉可查看後面的頁面。
 安裝
 稍後
+匯入密碼（CSV 檔案）
+擴充功能
+請在其他瀏覽器中將密碼匯出為 CSV 檔案，然後在此選擇該檔案。Optimium 將重新啟動。
+已新增的密碼:
+此檔案以明文形式包含你的密碼。要立即刪除嗎？
+無法從此檔案匯入任何密碼。

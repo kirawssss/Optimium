@@ -100,15 +100,29 @@ impl History {
         replace(&self.path, &self.items.iter().map(Self::line).collect::<String>());
     }
 
-    /// `new` : vraie visite ; sinon, simple mise à jour du titre.
-    pub fn visit(&mut self, url: &str, title: &str, new: bool) {
+    pub fn allowed(url: &str) -> bool {
         let web = url.starts_with("http://") || url.starts_with("https://");
         // Une adresse qui contient un mot de passe ne doit pas être écrite sur le disque.
         let secret = url.split('/').nth(2).is_some_and(|a| a.contains('@'));
-        if !web || secret || url.len() > 2000 || url.contains(['\t', '\n']) {
+        web && !secret && url.len() <= 2000 && !url.contains(['\t', '\n', '\r'])
+    }
+    pub fn tidy(title: &str) -> String {
+        title.chars().map(|c| if c.is_control() { ' ' } else { c }).take(300).collect()
+    }
+    /// Après un ajout en nombre : les plus récentes restent, dans l'ordre.
+    pub fn sort_and_save(&mut self) {
+        self.items.sort_by_key(|e| e.last);
+        let extra = self.items.len().saturating_sub(MAX_ENTRIES);
+        self.items.drain(..extra);
+        self.rewrite();
+    }
+
+    /// `new` : vraie visite ; sinon, simple mise à jour du titre.
+    pub fn visit(&mut self, url: &str, title: &str, new: bool) {
+        if !Self::allowed(url) {
             return;
         }
-        let title: String = title.chars().map(|c| if c.is_control() { ' ' } else { c }).take(300).collect();
+        let title = Self::tidy(title);
         let old = self.items.iter().rposition(|e| e.url == url).map(|i| self.items.remove(i));
         if old.as_ref().is_some_and(|o| !new && o.title == title) {
             self.items.extend(old);

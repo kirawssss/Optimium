@@ -13,6 +13,7 @@ mod intro;
 mod lang;
 mod maj;
 mod panel;
+mod reprise;
 mod settings;
 mod stage;
 mod state;
@@ -540,6 +541,16 @@ fn site_menu() {
     }
 }
 
+/// Charge les extensions qu'on vient d'ajouter, tout de suite si une page est ouverte.
+pub fn reload_extensions() {
+    let page = normal_windows().into_iter().find_map(|h| at(h, || with(|a| a.tabs.iter().find_map(|t| t.ctrl.clone())).flatten()));
+    let (data, block) = sh(|s| (s.data.clone(), s.config.blocker));
+    match page.and_then(|c| unsafe { c.CoreWebView2() }.ok()) {
+        Some(w) => web::load_extensions(&w, &data, block),
+        None => sh(|s| s.exts_started = false),
+    }
+}
+
 pub fn confirm(what: &str) -> bool {
     let text = HSTRING::from(format!("{what}\n\n{}", t(T::NoUndo)));
     let kind = MB_OKCANCEL | MB_ICONWARNING | MB_DEFBUTTON2;
@@ -1006,6 +1017,7 @@ pub fn run(action: Action) {
         Action::Esc => futur::escape(),
         Action::Shot(id, s) => futur::shot(id, s),
         Action::Layout => layout(),
+        Action::Passwords(n, file) => settings::passwords_done(n, &file),
         Action::Restart => {
             sh(|s| s.restart = true);
             run(Action::Quit);
@@ -2042,6 +2054,10 @@ fn main() -> Result<()> {
             }
         }
         mark("fenêtre affichée");
+        // Avant le moteur, qui garde ensuite ce fichier pour lui.
+        if let Some((n, file)) = reprise::passwords(&data) {
+            post(Action::Passwords(n, file));
+        }
         web::start(&data, engine_language());
         let h = store::History::load(data.join("historique.tsv"));
         sh(|s| {

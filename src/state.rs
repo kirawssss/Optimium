@@ -94,6 +94,8 @@ pub enum Action {
     Layout,
     Quit,
     Restart,
+    /// Mots de passe repris au démarrage : leur nombre et le fichier lu.
+    Passwords(usize, PathBuf),
 }
 
 impl Action {

@@ -107,6 +107,13 @@ fn prepare(exe: &Path, data: &Path) -> Option<()> {
 
 /// Met la version prête en place ; en cas d'échec, celle qui tournait reste là.
 /// L'exécutable en cours est renommé, ce que Windows permet.
+/// La mise à jour prête attendra le prochain lancement.
+pub fn forget() {
+    if let Ok(mut r) = READY.lock() {
+        *r = None;
+    }
+}
+
 pub fn install(exe: &Path) -> bool {
     let Some(offer) = READY.lock().ok().and_then(|mut r| r.take()) else { return false };
     let (new, old) = (exe.with_extension("nouveau.exe"), exe.with_extension("ancien.exe"));

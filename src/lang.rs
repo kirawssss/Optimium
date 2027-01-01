@@ -101,6 +101,12 @@ pub enum T {
     CapsuleHint,
     Install,
     Later,
+    ImportPasswords,
+    Extensions,
+    PasswordsHow,
+    PasswordsAdded,
+    DeleteFile,
+    PasswordsFailed,
 }
 
 type Table = (&'static str, Vec<&'static str>);
@@ -205,7 +211,7 @@ mod tests {
 
     #[test]
     fn langues_completes() {
-        let n = T::Later as usize + 1;
+        let n = T::PasswordsFailed as usize + 1;
         let all: Vec<Table> = tables().collect();
         assert_eq!(all.len(), 31);
         assert_eq!(all[0].0, "en");

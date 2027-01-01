@@ -1,8 +1,9 @@
-//! Page de réglages, import des favoris et inscription comme navigateur par défaut.
+//! Page de réglages, reprise d'un autre navigateur et inscription comme navigateur par défaut.
 use crate::{
     config,
     lang::{self, T, t},
     panel::{self, Row},
+    reprise,
     state::*,
     store,
     tabs::ensure_engine,
@@ -31,6 +32,7 @@ pub enum Opt {
     Top,
     Default,
     Import,
+    ImportPasswords,
     Extensions,
     File,
     Engine,
@@ -49,7 +51,7 @@ pub enum Widget {
     Action,
 }
 
-const ENGINES: [(&str, &str); 7] = [
+pub const ENGINES: [(&str, &str); 7] = [
     ("Brave Search", "https://search.brave.com/search?q=%s"),
     ("Google", "https://www.google.com/search?q=%s"),
     ("DuckDuckGo", "https://duckduckgo.com/?q=%s"),
@@ -98,6 +100,7 @@ pub fn rows(s: &Shared, words: &[String]) -> Vec<Row> {
             vec![
                 (Opt::SavePasswords, t(T::SavePasswords), Toggle(c.passwords)),
                 (Opt::Fill, t(T::FillForms), Toggle(c.fill)),
+                (Opt::ImportPasswords, t(T::ImportPasswords), Action),
             ],
         ),
         (T::Privacy, vec![(Opt::Block, t(T::Block), Toggle(c.blocker)), (Opt::Clear, t(T::ClearData), Action)]),
@@ -188,6 +191,7 @@ pub fn click(opt: Opt) {
         Opt::File => return crate::open_path(sh(|s| config::file(&s.data))),
         Opt::Default => return make_default(),
         Opt::Import => return import(),
+        Opt::ImportPasswords => return import_passwords(),
         Opt::Clear => return clear_data(),
     }
     if opt == Opt::Block {
@@ -251,73 +255,91 @@ pub fn clear_data() {
     }
 }
 
-// ---------------------------------------------------------------- import des favoris
-
-fn browsers() -> Vec<(String, PathBuf)> {
-    let (local, roaming) = (std::env::var("LOCALAPPDATA"), std::env::var("APPDATA"));
-    let list = [
-        ("Brave", &local, r"BraveSoftware\Brave-Browser\User Data"),
-        ("Chrome", &local, r"Google\Chrome\User Data"),
-        ("Edge", &local, r"Microsoft\Edge\User Data"),
-        ("Vivaldi", &local, r"Vivaldi\User Data"),
-        ("Opera", &roaming, r"Opera Software\Opera Stable"),
-        ("Opera GX", &roaming, r"Opera Software\Opera GX Stable"),
-    ];
-    let mut found = vec![];
-    for (name, base, dir) in list {
-        let Ok(base) = base else { continue };
-        let root = Path::new(base).join(dir);
-        let mut dirs: Vec<PathBuf> = vec![root.clone()];
-        dirs.extend(std::fs::read_dir(&root).into_iter().flatten().flatten().map(|e| e.path()));
-        let mut files: Vec<PathBuf> = dirs.into_iter().map(|d| d.join("Bookmarks")).filter(|f| f.is_file()).collect();
-        files.sort();
-        for (i, f) in files.into_iter().enumerate() {
-            found.push((if i == 0 { name.into() } else { format!("{name} {}", i + 1) }, f));
-        }
-    }
-    found
-}
-
-/// Tous les favoris d'un fichier `Bookmarks` de Chromium, dossiers compris, dans l'ordre d'affichage.
-fn bookmarks(text: &str) -> Vec<(String, String)> {
-    fn walk(v: &Value, out: &mut Vec<(String, String)>) {
-        if let Some(u) = v["url"].as_str().filter(|u| u.starts_with("http://") || u.starts_with("https://")) {
-            let name = v["name"].as_str().filter(|n| !n.trim().is_empty()).unwrap_or(u);
-            out.push((u.into(), name.into()));
-        }
-        v["children"].as_array().into_iter().flatten().for_each(|c| walk(c, out));
-    }
-    let v: Value = serde_json::from_str(text).unwrap_or_default();
-    let mut out = vec![];
-    for k in ["bookmark_bar", "other", "synced"] {
-        walk(&v["roots"][k], &mut out);
-    }
-    out
-}
+// ---------------------------------------------------------------- reprise d'un autre navigateur
 
 fn import() {
-    let list = browsers();
+    let list = reprise::browsers();
     let names: Vec<String> = list.iter().map(|b| b.0.clone()).collect();
-    let text = if names.is_empty() {
-        t(T::NoResults).to_string()
-    } else {
-        let Some(i) = crate::pick(&names, None) else { return };
-        let found = bookmarks(&std::fs::read_to_string(&list[i].1).unwrap_or_default());
-        let n = sh(|s| {
-            let before = s.favs.len();
-            for (url, title) in found {
-                if !s.favs.iter().any(|f| f.url == url) {
-                    s.favs.push(store::Fav { url, title, width: 0.0 });
-                }
-            }
-            s.favs_changed();
-            s.favs.len() - before
-        });
-        everywhere(crate::layout);
-        format!("{} {n}", t(T::Imported))
-    };
-    unsafe {
+    let say = |text: String| unsafe {
         MessageBoxW(Some(cur()), &HSTRING::from(text), w!("Optimium"), MB_ICONINFORMATION);
+    };
+    if names.is_empty() {
+        return say(t(T::NoResults).into());
+    }
+    let Some(i) = crate::pick(&names, None) else { return };
+    let found = reprise::read(&list[i].1);
+    let settings = found.settings.len();
+    found.settings.into_iter().for_each(|(k, v)| set(k, v));
+    let (data, known) = sh(|s| (s.data.clone(), s.exts.iter().map(|e| e.id.clone()).collect::<Vec<_>>()));
+    let wanted: Vec<_> = found.extensions.into_iter().filter(|e| !known.contains(&e.0)).collect();
+    let extensions = reprise::take_extensions(&wanted, &data.join("extensions"));
+    let (favs, history) = sh(|s| {
+        let before = s.favs.len();
+        for (url, title) in found.favs {
+            if !s.favs.iter().any(|f| f.url == url) {
+                s.favs.push(store::Fav { url, title, width: 0.0 });
+            }
+        }
+        s.favs_changed();
+        for (site, z) in found.zooms {
+            s.zooms.entry(site).or_insert(z);
+        }
+        store::save_zooms(&s.data.join("zoom.json"), &s.zooms);
+        s.show_bar = found.bar.unwrap_or(s.show_bar);
+        let history = s.history.merge(found.history);
+        s.refresh_top();
+        (s.favs.len() - before, history)
+    });
+    dirty();
+    crate::apply_config();
+    if extensions > 0 {
+        crate::reload_extensions();
+    }
+    everywhere(crate::layout);
+    let lines = [(T::Favorites, favs), (T::History, history), (T::Extensions, extensions), (T::Settings, settings)];
+    let lines: Vec<String> = lines.iter().map(|(k, n)| format!("{} : {n}", t(*k))).collect();
+    say(format!("{}\n\n{}", t(T::Imported), lines.join("\n")));
+}
+
+fn import_passwords() {
+    let kind = MB_OKCANCEL | MB_ICONINFORMATION;
+    if unsafe { MessageBoxW(Some(cur()), &HSTRING::from(t(T::PasswordsHow)), w!("Optimium"), kind) } != IDOK {
+        return;
+    }
+    let mut name = [0u16; 2048];
+    let mut o = OPENFILENAMEW {
+        lStructSize: size_of::<OPENFILENAMEW>() as u32,
+        hwndOwner: cur(),
+        lpstrFilter: w!("CSV\0*.csv\0"),
+        lpstrFile: PWSTR(name.as_mut_ptr()),
+        nMaxFile: name.len() as u32,
+        Flags: OFN_FILEMUSTEXIST | OFN_HIDEREADONLY | OFN_NOCHANGEDIR | OFN_DONTADDTORECENT,
+        ..Default::default()
+    };
+    if !unsafe { GetOpenFileNameW(&mut o) }.as_bool() {
+        return;
+    }
+    let end = name.iter().position(|c| *c == 0).unwrap_or(0);
+    let file = PathBuf::from(String::from_utf16_lossy(&name[..end]));
+    if reprise::plan_passwords(&sh(|s| s.data.clone()), &file) {
+        // Ce redémarrage n'installe pas de mise à jour : elle attend son propre clic.
+        crate::maj::forget();
+        post(Action::Restart);
+    } else {
+        passwords_done(0, &file);
+    }
+}
+
+/// Bilan, puis proposition d'effacer le fichier en clair.
+pub fn passwords_done(n: usize, file: &Path) {
+    let show = |text: &str, kind| unsafe { MessageBoxW(Some(cur()), &HSTRING::from(text), w!("Optimium"), kind) };
+    if n == 0 {
+        show(t(T::PasswordsFailed), MB_OK | MB_ICONWARNING);
+        return;
+    }
+    let text = format!("{} {n}\n\n{}\n{}", t(T::PasswordsAdded), file.display(), t(T::DeleteFile));
+    if show(&text, MB_YESNO | MB_ICONQUESTION) == IDYES {
+        let _ = std::fs::remove_file(file);
     }
 }
 
@@ -380,21 +402,5 @@ fn make_default() {
     unsafe {
         let page = w!("ms-settings:defaultapps?registeredAppUser=Optimium");
         ShellExecuteW(Some(cur()), w!("open"), page, None, None, SW_SHOWNORMAL);
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn favoris_chromium() {
-        let j = r#"{"roots":{"bookmark_bar":{"children":[{"name":"A","url":"https://a.fr/"},
-            {"name":"Dossier","children":[{"name":"","url":"http://b.fr/"},{"name":"x","url":"javascript:alert(1)"}]}]},
-            "other":{"children":[{"name":"C","url":"https://c.fr/"}]},"trash":{"children":[{"url":"https://non.fr"}]}}}"#;
-        let u: Vec<_> = bookmarks(j).into_iter().collect();
-        let p = |a: &str, b: &str| (a.to_string(), b.to_string());
-        assert_eq!(u, [p("https://a.fr/", "A"), p("http://b.fr/", "http://b.fr/"), p("https://c.fr/", "C")]);
-        assert!(bookmarks("cassé").is_empty());
     }
 }
