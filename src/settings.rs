@@ -22,6 +22,7 @@ use windows::{
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Opt {
+    Interface,
     Theme,
     Accent,
     Language,
@@ -103,6 +104,7 @@ pub fn rows(s: &Shared, words: &[String]) -> Vec<Row> {
         (
             T::Appearance,
             vec![
+                (Opt::Interface, t(T::Interface), Text(t(if c.futur == Some(true) { T::Future } else { T::Classic }).into())),
                 (Opt::Theme, t(T::Theme), Text(theme_name(&c.theme).into())),
                 (Opt::Accent, t(T::Accent), Color(c.accent)),
                 (Opt::Language, t(T::Language), Text(language)),
@@ -140,6 +142,14 @@ pub fn click(opt: Opt) {
         Opt::SavePasswords => set("save_passwords", json!(!c.passwords)),
         Opt::Fill => set("autofill", json!(!c.fill)),
         Opt::Block => set("ad_blocker", json!(!c.blocker)),
+        Opt::Interface => {
+            let now = c.futur == Some(true);
+            let Some(i) = crate::pick(&[T::Classic, T::Future].map(|x| t(x).to_string()), Some(now as usize)) else { return };
+            if (i == 1) != now {
+                post(Action::Mode(i == 1));
+            }
+            return;
+        }
         Opt::Theme => {
             let list = ["auto", "light", "dark"];
             let now = match config::dark(&c.theme) {

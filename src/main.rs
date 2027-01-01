@@ -4,12 +4,18 @@
 //! Tout tourne sur un seul fil. Les rappels de WebView2 ne modifient jamais l'état directement :
 //! ils déposent une `Action` dans une file, traitée par la boucle de messages.
 mod blocker;
+mod bandeau;
 mod config;
+mod drop;
 mod ext;
+mod futur;
+mod intro;
 mod lang;
 mod maj;
 mod panel;
 mod settings;
+mod son;
+mod stage;
 mod state;
 mod store;
 mod tabs;
@@ -31,8 +37,8 @@ use windows::{
     Win32::{
         Foundation::*,
         Graphics::{Dwm::*, Gdi::*},
-        System::{Com::*, DataExchange::*, LibraryLoader::*, Registry::*},
-        UI::{Controls::*, HiDpi::*, Input::KeyboardAndMouse::*, Shell::*, WindowsAndMessaging::*},
+        System::{Com::*, DataExchange::*, LibraryLoader::*, Ole::OleInitialize, Registry::*},
+        UI::{Accessibility::*, Controls::*, HiDpi::*, Input::KeyboardAndMouse::*, Shell::*, WindowsAndMessaging::*},
     },
     core::*,
 };
@@ -100,8 +106,14 @@ fn is_dark(c: &config::Config) -> bool {
     config::dark(&c.theme).unwrap_or_else(system_dark)
 }
 
-fn apply_theme(hwnd: HWND, dark: bool, private: bool) -> Palette {
-    let p = if private { ui::PRIVATE } else if dark { ui::DARK } else { ui::LIGHT };
+fn apply_theme(hwnd: HWND, dark: bool, private: bool, futur: bool) -> Palette {
+    let p = match (private, futur, dark) {
+        (true, ..) => ui::PRIVATE,
+        (_, true, true) => ui::FUTURE_DARK,
+        (_, true, false) => ui::FUTURE_LIGHT,
+        (_, _, true) => ui::DARK,
+        _ => ui::LIGHT,
+    };
     let bgr = |c: u32| ((c & 255) << 16) | (c & 0xFF00) | (c >> 16);
     unsafe {
         let mut fields = FIELD.get();
@@ -127,6 +139,12 @@ fn apply_theme(hwnd: HWND, dark: bool, private: bool) -> Palette {
 // ---------------------------------------------------------------- mise en page
 
 pub fn layout() {
+    if futur::on() {
+        if unsafe { !IsIconic(cur()).as_bool() } {
+            futur::layout(420);
+        }
+        return;
+    }
     let Some((edit, search, field, find, scale, full, bar, rc, page, right)) = with(|a| {
         let l = a.layout();
         let find = a.page.is_some().then(|| panel::frame(a, l.bar).field());
@@ -247,6 +265,7 @@ fn open_ext(i: usize) {
         return post(Action::New(Some(url)));
     }
     close_popup();
+    let anchor = futur::rect_of(Hit::Ext(i)).unwrap_or(anchor);
     unsafe {
         let mut pt = POINT { x: (anchor.right * scale) as i32, y: (anchor.bottom * scale) as i32 + 4 };
         let _ = ClientToScreen(cur(), &mut pt);
@@ -269,6 +288,7 @@ fn size_popup(w: f64, h: f64) {
     else {
         return;
     };
+    let anchor = with(|a| a.popup_ext).and_then(|i| futur::rect_of(Hit::Ext(i))).unwrap_or(anchor);
     unsafe {
         // Mêmes bornes que Chrome : 800 × 600 au plus.
         let px = |v: f64, max: f64| (v.clamp(25.0, max) * s as f64).ceil() as i32;
@@ -505,8 +525,9 @@ fn site_menu() {
     if !url.starts_with("http") {
         return;
     }
+    let futur = futur::rect_of(Hit::Lock);
     let (x, y) = with(|a| {
-        let r = a.layout().rect_of(Hit::Lock);
+        let r = futur.unwrap_or_else(|| a.layout().rect_of(Hit::Lock));
         ((r.left * a.scale) as i32, (r.bottom * a.scale) as i32 + 6)
     })
     .unwrap_or_default();
@@ -530,7 +551,7 @@ pub fn confirm(what: &str) -> bool {
 
 fn apply_palette() {
     let (dark, private) = (sh(|s| is_dark(&s.config)), with(|a| a.private) == Some(true));
-    let p = apply_theme(cur(), dark, private);
+    let p = apply_theme(cur(), dark, private, futur::on());
     let Some((w, e, f)) = with(|a| {
         a.palette = p;
         (a.tabs.iter().find_map(Tab::web), a.edit, a.search)
@@ -648,6 +669,8 @@ fn engine_lost() {
 pub fn run(action: Action) {
     let active = with(|a| a.active).unwrap_or(0);
     match action {
+        // En mode futur, une nouvelle page commence par la vue de toutes les autres.
+        Action::New(None) if futur::on() && with(|a| a.tabs.is_empty()) == Some(false) => futur::open_space(),
         Action::New(url) => {
             let id = new_tab(url.is_some());
             activate(id);
@@ -782,6 +805,7 @@ pub fn run(action: Action) {
             }
             let done = done.filter(|c| c.0 == text);
             panel::hide();
+            let active = target(active);
             let url = done.map_or_else(|| sh(|s| config::to_url(&text, &s.config.search)), |c| c.1);
             go(active, url);
         }
@@ -808,9 +832,16 @@ pub fn run(action: Action) {
                 };
             }
         }
+        Action::FocusAddress if futur::on() => futur::open_field(),
         Action::FocusAddress => focus(with(|a| a.edit).unwrap_or_default()),
         Action::LeaveAddress => {
             panel::hide();
+            if futur::on() {
+                futur::close_field();
+            }
+            if futur::in_space() {
+                return focus_field();
+            }
             show_address();
             let c = with(|a| a.current().filter(|t| t.shows_page()).and_then(|t| t.ctrl.clone())).flatten();
             match c {
@@ -832,7 +863,7 @@ pub fn run(action: Action) {
                 Some((_, Some(tab))) => show_tab(tab),
                 Some((u, None)) => {
                     panel::hide();
-                    go(active, u);
+                    go(target(active), u);
                 }
                 None => {}
             }
@@ -972,6 +1003,9 @@ pub fn run(action: Action) {
             }
         }
         Action::Menu => menu(),
+        Action::Mode(futur) => set_mode(futur),
+        Action::Esc => futur::escape(),
+        Action::Shot(id, s) => futur::shot(id, s),
         Action::Layout => layout(),
         Action::Restart => {
             sh(|s| s.restart = true);
@@ -1054,6 +1088,49 @@ fn show_tab(id: u32) {
     }
 }
 
+/// Onglet qui doit recevoir l'adresse validée : depuis la vue d'ensemble, c'est une page de plus.
+fn target(active: u32) -> u32 {
+    if !futur::in_space() || with(|a| a.current().is_some_and(|t| t.url.is_empty())) == Some(true) {
+        return active;
+    }
+    let id = new_tab(true);
+    with(|a| a.active = id);
+    id
+}
+
+/// Change d'interface sans rien perdre : chaque fenêtre est rouverte avec ses pages, à la même place.
+fn set_mode(futur: bool) {
+    sh(|s| {
+        config::set(&s.data, "interface", serde_json::json!(if futur { "future" } else { "classic" }));
+        s.config.futur = Some(futur);
+    });
+    if futur && stage::stage().is_none() {
+        sh(|s| s.config.futur = Some(false));
+        return;
+    }
+    // Les fenêtres privées gardent leur interface : les rouvrir leur ferait tout oublier.
+    let old: Vec<HWND> = normal_windows().into_iter().filter(|h| at(*h, || with(|a| a.futur)) != Some(futur)).collect();
+    for h in old {
+        let Some(w) = window_state(h) else { continue };
+        let home = w.tabs.is_empty();
+        at(h, || open_window(Some(&w), false));
+        let gone = at(h, || {
+            close_popup();
+            with(|a| std::mem::take(&mut a.tabs)).unwrap_or_default()
+        });
+        for c in gone.into_iter().filter_map(|t| t.ctrl) {
+            unsafe {
+                let _ = c.Close();
+            }
+        }
+        unsafe {
+            let _ = DestroyWindow(h);
+        }
+        mark(if home { "interface changée, fenêtre vide" } else { "interface changée" });
+    }
+    dirty();
+}
+
 fn ready(id: u32, ctrl: ICoreWebView2Controller) {
     mark("moteur web prêt");
     let private = with(|a| a.private) == Some(true);
@@ -1087,6 +1164,9 @@ fn ready(id: u32, ctrl: ICoreWebView2Controller) {
         // L'onglet a pu changer de fenêtre pendant la création de son moteur.
         let _ = ctrl.SetParentWindow(cur());
         web::scheme(&w, dark);
+        if futur::on() {
+            futur::ready(id, visible);
+        }
         let _ = ctrl.SetIsVisible(visible);
         if let Some((args, d)) = opener {
             let _ = args.SetNewWindow(&w);
@@ -1172,6 +1252,9 @@ fn hi(l: LPARAM) -> i32 {
 
 fn hit_at(x: i32, y: i32) -> Hit {
     with(|a| {
+        if let Some(f) = a.fut.as_deref() {
+            return futur::hit(f, a, x as f32 / a.scale, y as f32 / a.scale);
+        }
         if a.fullscreen.is_some() {
             return Hit::None;
         }
@@ -1210,7 +1293,7 @@ fn set_hover(h: Hit) {
     }
 }
 
-fn click(h: Hit, new_tab: bool) {
+pub fn click(h: Hit, new_tab: bool) {
     let id = |i: usize| with(|a| a.tabs.get(i).map(|t| t.id)).flatten().unwrap_or(0);
     let syscmd = |c: u32| unsafe {
         let _ = PostMessageW(Some(cur()), WM_SYSCOMMAND, WPARAM(c as usize), LPARAM(0));
@@ -1249,7 +1332,7 @@ fn click(h: Hit, new_tab: bool) {
     }
 }
 
-fn track(h: HWND, flags: TRACKMOUSEEVENT_FLAGS) {
+pub fn track(h: HWND, flags: TRACKMOUSEEVENT_FLAGS) {
     unsafe {
         let _ = TrackMouseEvent(&mut TRACKMOUSEEVENT {
             cbSize: size_of::<TRACKMOUSEEVENT>() as u32,
@@ -1273,8 +1356,21 @@ unsafe fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
         HTCLOSE => Some(Hit::Close),
         _ => None,
     };
+    if futur::on()
+        && let Some(r) = futur::handle(hwnd, msg, wp, lp)
+    {
+        return r;
+    }
     unsafe {
         match msg {
+            WM_GETOBJECT if lp.0 as i32 == UiaRootObjectId && futur::on() => {
+                // Les lecteurs d'écran voient la page à travers notre fenêtre.
+                let p = with(|a| a.current().and_then(|t| t.ctrl.clone())).flatten();
+                let p = p.and_then(|c| c.cast::<ICoreWebView2CompositionController2>().ok()?.AutomationProvider().ok());
+                if let Some(p) = p.and_then(|p| p.cast::<IRawElementProviderSimple>().ok()) {
+                    return UiaReturnRawElementProvider(hwnd, wp, lp, &p);
+                }
+            }
             WM_NCCALCSIZE if wp.0 != 0 && GetWindowLongPtrW(hwnd, GWL_STYLE) as u32 & WS_CAPTION.0 != 0 => {
                 let p = &mut *(lp.0 as *mut NCCALCSIZE_PARAMS);
                 let top = p.rgrc[0].top;
@@ -1418,6 +1514,9 @@ unsafe fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
                 match code {
                     EN_SETFOCUS | EN_KILLFOCUS if address == Some(true) => {
                         with(|a| a.editing = code == EN_SETFOCUS);
+                        if futur::on() {
+                            futur::blink(code == EN_SETFOCUS);
+                        }
                         if code == EN_KILLFOCUS {
                             post(Action::SuggestHide);
                         }
@@ -1441,8 +1540,9 @@ unsafe fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
                 let mut ps = PAINTSTRUCT::default();
                 let dc = BeginPaint(hwnd, &mut ps);
                 let (rc, max) = (client(hwnd), IsZoomed(hwnd).as_bool());
+                futur::paint(max);
                 with(|a| {
-                    if a.fullscreen.is_none() {
+                    if a.fullscreen.is_none() && !a.futur {
                         let _ = sh(|s| s.painter.paint(a, s, dc, rc, max));
                     }
                 });
@@ -1451,11 +1551,13 @@ unsafe fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
             }
             WM_ERASEBKGND => return LRESULT(1),
             WM_SIZE => {
+                bandeau::follow(hwnd);
                 post(Action::SuggestHide);
                 layout();
                 return LRESULT(0);
             }
             WM_MOVE | WM_MOVING => {
+                bandeau::follow(hwnd);
                 let c = with(|a| a.current().and_then(|t| t.ctrl.clone())).flatten();
                 if let Some(c) = c {
                     let _ = c.NotifyParentWindowPositionChanged();
@@ -1498,6 +1600,9 @@ unsafe fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
             WM_CLOSE if normal_windows() == [hwnd] => save_session(),
             WM_DESTROY => {
                 close_popup();
+                if futur::on() {
+                    drop::refuse(hwnd);
+                }
                 let (tabs, private) = with(|a| (std::mem::take(&mut a.tabs), a.private)).unwrap_or_default();
                 remove_window(hwnd);
                 for t in tabs {
@@ -1538,9 +1643,12 @@ extern "system" fn hubproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRES
                 }
             }
             WM_UPDATED => {
-                mark("mise à jour en place");
+                mark("mise à jour prête");
                 sh(|s| s.updated = true);
                 everywhere(redraw);
+                if let Some(h) = normal_windows().first() {
+                    bandeau::show(*h);
+                }
             }
             WM_TIMER if wp.0 == TIMER_SLEEP => {
                 sleep_idle();
@@ -1600,6 +1708,21 @@ extern "system" fn editproc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM, id: usize
         let parent = GetParent(h).unwrap_or_default();
         at(parent, || {
             let address = id == 1;
+            let futur = futur::on();
+            match msg {
+                // Le champ ne sert qu'au clavier : la souris va à la scène, qui dessine le texte.
+                WM_NCHITTEST if futur => return LRESULT(HTTRANSPARENT as isize),
+                WM_PAINT if futur => {
+                    let _ = ValidateRect(Some(h), None);
+                    return LRESULT(0);
+                }
+                WM_KEYDOWN if futur && intro::key(wp.0 as u16) => return LRESULT(0),
+                WM_KEYDOWN if futur && address && wp.0 == VK_ESCAPE.0 as usize => {
+                    post(Action::Esc);
+                    return LRESULT(0);
+                }
+                _ => {}
+            }
             match msg {
                 WM_KEYDOWN => match VIRTUAL_KEY(wp.0 as u16) {
                     VK_RETURN if address => {
@@ -1648,7 +1771,11 @@ extern "system" fn editproc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM, id: usize
                 }
                 _ => {}
             }
-            DefSubclassProc(h, msg, wp, lp)
+            let r = DefSubclassProc(h, msg, wp, lp);
+            if futur && matches!(msg, WM_KEYDOWN | WM_CHAR | WM_SETTEXT | WM_PASTE | WM_CUT | EM_SETSEL | WM_IME_COMPOSITION) {
+                redraw();
+            }
+            r
         })
     }
 }
@@ -1656,7 +1783,7 @@ extern "system" fn editproc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM, id: usize
 // ---------------------------------------------------------------- démarrage
 
 /// Crée une fenêtre vide, encore cachée.
-pub fn create_window(place: Option<[i32; 4]>, private: bool) -> Option<HWND> {
+pub fn create_window(place: Option<[i32; 4]>, private: bool, futur: bool) -> Option<HWND> {
     unsafe {
         let inst: HINSTANCE = GetModuleHandleW(None).ok()?.into();
         let dpi = GetDpiForSystem() as i32;
@@ -1665,13 +1792,18 @@ pub fn create_window(place: Option<[i32; 4]>, private: bool) -> Option<HWND> {
             None => (CW_USEDEFAULT, CW_USEDEFAULT, 1280 * dpi / 96, 820 * dpi / 96),
         };
         let hwnd = CreateWindowExW(
-            WINDOW_EX_STYLE(0), w!("Optimium"), w!("Optimium"), WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, x, y, w, h,
+            if futur { WS_EX_NOREDIRECTIONBITMAP } else { WINDOW_EX_STYLE(0) }, w!("Optimium"), w!("Optimium"), WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, x, y, w, h,
             None, None, Some(inst), None,
         )
         .ok()?;
         let scale = GetDpiForWindow(hwnd) as f32 / 96.0;
         SetWindowLongPtrW(hwnd, GWLP_USERDATA, private as isize);
-        let palette = apply_theme(hwnd, is_dark(&sh(|s| s.config.clone())), private);
+        let fut = if futur { futur::Futur::new(hwnd, scale).map(Box::new) } else { None };
+        if futur && fut.is_none() {
+            let _ = DestroyWindow(hwnd);
+            return create_window(place, private, false);
+        }
+        let palette = apply_theme(hwnd, is_dark(&sh(|s| s.config.clone())), private, futur);
         let field = |id: usize| -> Option<HWND> {
             let e = CreateWindowExW(
                 WINDOW_EX_STYLE(0), w!("EDIT"), None, WS_CHILD | WINDOW_STYLE(ES_AUTOHSCROLL as u32), 0, 0, 10, 10,
@@ -1710,7 +1842,12 @@ pub fn create_window(place: Option<[i32; 4]>, private: bool) -> Option<HWND> {
             drag: None,
             tab_move: false,
             drop_at: None,
+            futur,
+            fut,
         });
+        if futur {
+            drop::accept(hwnd);
+        }
         at(hwnd, set_cues);
         // Recalcule le cadre sans barre de titre avant le premier affichage.
         let _ = SetWindowPos(hwnd, None, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
@@ -1734,7 +1871,9 @@ fn open_window(state: Option<&store::WinState>, private: bool) {
         Some(_) => forced.or(saved),
         None => beside().filter(|p| on_screen(*p)).or(forced),
     };
-    let Some(h) = create_window(place, private) else { return };
+    let wanted = sh(|s| s.config.futur);
+    let futur = wanted != Some(false) && stage::stage().is_some();
+    let Some(h) = create_window(place, private, futur) else { return };
     at(h, || unsafe {
         match state {
             Some(s) if !s.tabs.is_empty() => fill(s),
@@ -1751,6 +1890,9 @@ fn open_window(state: Option<&store::WinState>, private: bool) {
         let _ = UpdateWindow(h);
         if state.is_none_or(|s| s.tabs.is_empty()) {
             focus_field();
+        }
+        if futur && wanted.is_none() && !private {
+            intro::ask();
         }
     });
 }
@@ -1809,7 +1951,8 @@ fn main() -> Result<()> {
     STARTED.set(Some(Instant::now()));
     unsafe {
         let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-        CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok()?;
+        // Comprend l'initialisation de COM, et le glisser-déposer en plus.
+        OleInitialize(None)?;
         let data = config::data_dir();
         for d in ["extensions", "icones"] {
             let _ = std::fs::create_dir_all(data.join(d));
@@ -1827,6 +1970,7 @@ fn main() -> Result<()> {
             (w!("OptimiumPopup"), popupproc as _),
             (w!("OptimiumListe"), panel::listproc as _),
             (w!("OptimiumInterne"), hubproc as _),
+            (w!("OptimiumBandeau"), bandeau::proc as _),
         ] {
             RegisterClassExW(&WNDCLASSEXW {
                 cbSize: size_of::<WNDCLASSEXW>() as u32,
@@ -1849,7 +1993,7 @@ fn main() -> Result<()> {
         let (session, show_bar) = store::load_session(&data.join("session.json"));
         let mut shared = Shared {
             env: None,
-            painter: Painter::new()?,
+            painter: Painter::new(false)?,
             config,
             exts: vec![],
             exts_started: false,
@@ -1944,7 +2088,11 @@ fn main() -> Result<()> {
         let _ = DestroyWindow(hub);
         let restart = sh(|s| s.restart);
         set_shared(None);
+        stage::close();
         if restart {
+            if !maj::install(&exe) {
+                mark("mise à jour impossible, version actuelle conservée");
+            }
             let _ = std::process::Command::new(exe).arg(maj::RESUME).spawn();
         }
     }

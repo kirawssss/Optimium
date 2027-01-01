@@ -2,6 +2,9 @@
 
 A lightweight web browser for Windows, written in Rust. The interface is native (Direct2D), and pages are rendered by WebView2, the engine already included in Windows 11.
 
+- Two interfaces, switchable at any time in Settings:
+  - **Classic mode**: tabs and a toolbar
+  - **Future mode**: no tabs, no toolbar. One capsule for everything, and your pages around it
 - Saved passwords and form filling, sign-in to Google and other sites that lasts between sessions
 - Private windows that leave nothing behind, with strict tracking protection
 - Built-in ad blocker (EasyList, EasyPrivacy, Liste FR)
@@ -10,12 +13,22 @@ A lightweight web browser for Windows, written in Rust. The interface is native 
 - Downloads, find in page, printing, PDF, zoom remembered per site
 - Unpacked Chrome extensions: drop them into `data/extensions`
 - Site shortcuts in the address bar: `!yt`, `!w`, `!gh`, `!m` and more
-- Automatic updates, and recovery when a page or the engine crashes
+- Updates downloaded and checked in the background, installed only when you agree
+- Recovery when a page or the engine crashes
 - 31 interface languages, themes and accent color
 
 ## Install
 
 Download `Optimium.exe` from the [latest release](https://github.com/kirawssss/Optimium/releases/latest) and put it in its own folder. Your data is stored next to it, in `data`.
+
+## Future mode
+
+- **Click** the capsule to search, type an address or run a command. **Hover** it for back, forward, reload, favorites and extensions.
+- **Pull it straight down** to see the previous page behind, and release to go back to it.
+- **Pull it down and sideways** to put two pages side by side. Drag the divider to resize them, click it to separate them.
+- **Pull it to the bottom**, or press `Ctrl+T`, to see all your pages.
+
+All the usual keyboard shortcuts work in both modes.
 
 ## Languages
 

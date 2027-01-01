@@ -1,5 +1,5 @@
 //! Onglets : ouverture, fermeture, veille, déplacement entre fenêtres et session.
-use crate::{config, layout, panel, show_address, state::*, store, ui::*, web};
+use crate::{config, futur, layout, panel, show_address, state::*, store, ui::*, web};
 use std::time::{Duration, Instant};
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
 use windows::Win32::{
@@ -60,14 +60,19 @@ pub fn activate(id: u32) {
     }
     unsafe {
         panel::refresh(false);
-        layout();
-        if let Some(c) = &new {
-            // Rendre visible réveille aussi un onglet en veille.
-            let _ = c.SetIsVisible(page);
-            web::memory(c, false);
-        }
-        if let Some(c) = old {
-            let _ = c.SetIsVisible(false);
+        if futur::on() {
+            // La page quittée reste vivante le temps du mouvement : c'est la scène qui la figera.
+            futur::activated(new.clone(), page);
+        } else {
+            layout();
+            if let Some(c) = &new {
+                // Rendre visible réveille aussi un onglet en veille.
+                let _ = c.SetIsVisible(page);
+                web::memory(c, false);
+            }
+            if let Some(c) = old {
+                let _ = c.SetIsVisible(false);
+            }
         }
         show_address();
         if page {
@@ -100,7 +105,7 @@ pub fn focus(e: HWND) {
 }
 
 pub fn close_tab(id: u32) {
-    let Some((ctrl, next, empty, url)) = with(|a| {
+    let Some((ctrl, next, empty, url, page)) = with(|a| {
         let i = a.tabs.iter().position(|t| t.id == id)?;
         let t = a.tabs.remove(i);
         if let Some((_, d)) = t.opener {
@@ -109,8 +114,9 @@ pub fn close_tab(id: u32) {
             }
         }
         let next = (a.active == id).then(|| a.tabs.get(i).or(a.tabs.last()).map(|t| t.id)).flatten();
+        let page = !t.url.is_empty();
         let url = if is_native(&t.url) || a.private { String::new() } else { t.url };
-        Some((t.ctrl, next, a.tabs.is_empty(), url))
+        Some((t.ctrl, next, a.tabs.is_empty(), url, page))
     })
     .flatten() else {
         return;
@@ -118,14 +124,21 @@ pub fn close_tab(id: u32) {
     if !url.is_empty() {
         sh(|s| s.closed.push(url));
     }
+    let space = futur::in_space();
     if let Some(n) = next {
         activate(n);
+    }
+    if space && !empty {
+        futur::open_space();
     }
     unsafe {
         if let Some(c) = ctrl {
             let _ = c.Close();
         }
-        if empty {
+        if empty && page && futur::on() {
+            // Sans page, le mode futur garde sa fenêtre et montre l'accueil.
+            activate(new_tab(false));
+        } else if empty {
             let _ = PostMessageW(Some(cur()), WM_CLOSE, WPARAM(0), LPARAM(0));
         }
     }
@@ -142,10 +155,10 @@ pub fn ensure_engine(id: u32) {
             return None;
         }
         t.creating = true;
-        Some(a.private)
+        Some((a.private, a.futur))
     });
-    if let Some(private) = start.flatten() {
-        web::create(&env, id, private);
+    if let Some((private, futur)) = start.flatten() {
+        web::create(&env, id, private, futur);
     }
 }
 
@@ -223,7 +236,7 @@ pub fn sleep_idle() {
             let active = a.active;
             a.tabs
                 .iter()
-                .filter(|t| t.id != active && !t.sleeping && !t.loading && t.last_used.elapsed() >= after)
+                .filter(|t| t.id != active && !futur::held(a.fut.as_deref(), t.id) && !t.sleeping && !t.loading && t.last_used.elapsed() >= after)
                 .filter(|t| !never.iter().any(|n| config::host_matches(&t.url, n)))
                 .filter_map(|t| Some((t.id, t.ctrl.clone()?)))
                 .collect()
@@ -297,7 +310,7 @@ pub fn detach(id: u32, grab: f32) {
         let (x, y) = (p.x - ((16.0 + grab) * s) as i32, p.y - (22.0 * s) as i32);
         let place = [x, y, x + r.right - r.left, y + r.bottom - r.top];
         let private = with(|a| a.private).unwrap_or(false);
-        let Some(h) = crate::create_window(Some(place), private) else { return };
+        let Some(h) = crate::create_window(Some(place), private, futur::on()) else { return };
         attach(id, h, 0);
         let _ = ShowWindow(h, SW_SHOW);
         begin_move(h);
@@ -308,7 +321,8 @@ pub fn detach(id: u32, grab: f32) {
 pub fn attach(id: u32, to: HWND, index: usize) {
     let Some(from) = window_of(id).filter(|f| *f != to) else { return };
     // Une page privée ne rejoint jamais une fenêtre normale, ni l'inverse.
-    let private = |h| at(h, || with(|a| a.private));
+    // Une page du mode futur ne peut pas non plus vivre dans une fenêtre classique.
+    let private = |h| at(h, || with(|a| (a.private, a.futur)));
     if private(from) != private(to) {
         return;
     }
@@ -363,7 +377,7 @@ fn strip_at(p: POINT, except: HWND) -> Option<(HWND, usize)> {
             with(|a| {
                 let l = a.layout();
                 let (x, y) = (p.x as f32 / a.scale, p.y as f32 / a.scale);
-                let on = a.fullscreen.is_none() && (0.0..l.w).contains(&x) && (-6.0..TABS_H + 6.0).contains(&y);
+                let on = a.fullscreen.is_none() && !a.futur && (0.0..l.w).contains(&x) && (-6.0..TABS_H + 6.0).contains(&y);
                 on.then(|| (h, l.index_at(x, false).min(a.tabs.len())))
             })
             .flatten()
@@ -418,8 +432,18 @@ pub fn save_session() {
         return sh(|s| s.dirty = false);
     }
     for h in normal {
-        let wp = placement(h);
-        let w = at(h, || {
+        match window_state(h) {
+            Some(w) => wins.push(w),
+            // Fenêtre occupée : on réessaiera au prochain passage plutôt que de l'oublier.
+            None => return,
+        }
+    }
+    sh(|s| s.dirty = !store::save_session(&s.data.join("session.json"), &wins, s.show_bar));
+}
+
+pub fn window_state(h: HWND) -> Option<store::WinState> {
+    let wp = placement(h);
+    at(h, || {
             with(|a| {
                 // En plein écran, c'est la place d'avant qu'il faut retenir.
                 let wp = a.fullscreen.unwrap_or(wp);
@@ -433,14 +457,7 @@ pub fn save_session() {
                     maximized: wp.showCmd == SW_SHOWMAXIMIZED.0 as u32 || wp.flags.contains(WPF_RESTORETOMAXIMIZED),
                 }
             })
-        });
-        match w {
-            Some(w) => wins.push(w),
-            // Fenêtre occupée : on réessaiera au prochain passage plutôt que de l'oublier.
-            None => return,
-        }
-    }
-    sh(|s| s.dirty = !store::save_session(&s.data.join("session.json"), &wins, s.show_bar));
+    })
 }
 
 /// Une place n'est reprise que si un écran la montre encore.

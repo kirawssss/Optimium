@@ -57,6 +57,17 @@ pub enum Hit {
     Min,
     Max,
     Close,
+    // Mode futur.
+    /// La page web elle-même.
+    Page,
+    Entry,
+    More,
+    Sugg(usize),
+    Act(usize),
+    Space,
+    Divider,
+    /// Surface sans effet, qui n'est pas non plus une prise pour déplacer la fenêtre.
+    Nothing,
 }
 
 #[derive(Clone, Copy)]
@@ -76,6 +87,10 @@ pub const LIGHT: Palette =
 /// Navigation privée : toujours sombre et violette, pour ne jamais la confondre avec une fenêtre normale.
 pub const PRIVATE: Palette =
     Palette { base: 0x191527, raised: 0x2B2440, field: 0x1F1A30, hover: 0x3A3156, text: 0xF0ECFA, dim: 0xAAA0C6, dark: true };
+pub const FUTURE_DARK: Palette =
+    Palette { base: 0x0A0C12, raised: 0x141823, field: 0x1A1F2B, hover: 0x3A4254, text: 0xF2F5FA, dim: 0x98A2B5, dark: true };
+pub const FUTURE_LIGHT: Palette =
+    Palette { base: 0xE6ECF4, raised: 0xF7F9FC, field: 0xFFFFFF, hover: 0xD5DEEA, text: 0x131823, dim: 0x5B6679, dark: false };
 pub const PRIVATE_ACCENT: u32 = 0xB59CFF;
 
 pub fn rect(l: f32, t: f32, r: f32, b: f32) -> D2D_RECT_F {
@@ -244,19 +259,22 @@ pub fn top_rect(i: usize, w: f32, blank: (f32, usize)) -> D2D_RECT_F {
 }
 
 pub struct Painter {
-    rt: ID2D1DCRenderTarget,
+    pub rt: ID2D1DCRenderTarget,
     brush: ID2D1SolidColorBrush,
     wic: IWICImagingFactory,
-    text: IDWriteTextFormat,
-    icon: IDWriteTextFormat,
-    small: IDWriteTextFormat,
-    symbol: IDWriteTextFormat,
-    title: IDWriteTextFormat,
-    strong: IDWriteTextFormat,
+    pub text: IDWriteTextFormat,
+    pub icon: IDWriteTextFormat,
+    pub small: IDWriteTextFormat,
+    pub symbol: IDWriteTextFormat,
+    pub title: IDWriteTextFormat,
+    pub strong: IDWriteTextFormat,
     /// Étiquette centrée sur une ligne, et texte centré sur plusieurs.
-    label: IDWriteTextFormat,
-    note: IDWriteTextFormat,
-    letter: IDWriteTextFormat,
+    pub label: IDWriteTextFormat,
+    pub note: IDWriteTextFormat,
+    pub letter: IDWriteTextFormat,
+    /// Champ unique du mode futur.
+    pub field: IDWriteTextFormat,
+    pub year: IDWriteTextFormat,
     dw: IDWriteFactory,
 }
 
@@ -265,18 +283,31 @@ pub fn color(c: u32, a: f32) -> D2D1_COLOR_F {
     D2D1_COLOR_F { r: f(16), g: f(8), b: f(0), a }
 }
 
+thread_local! {
+    static FACTORY: std::cell::Cell<Option<ID2D1Factory>> = const { std::cell::Cell::new(None) };
+}
+
 impl Painter {
-    pub fn new() -> Result<Self> {
+    /// `alpha` : dessine sur fond transparent, pour les images confiées au compositeur.
+    pub fn new(alpha: bool) -> Result<Self> {
         unsafe {
-            let d2d: ID2D1Factory = D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, None)?;
+            // Une seule fabrique : les icônes du mode classique servent aussi au mode futur.
+            let d2d = match FACTORY.take() {
+                Some(f) => f,
+                None => D2D1CreateFactory::<ID2D1Factory>(D2D1_FACTORY_TYPE_SINGLE_THREADED, None)?,
+            };
+            FACTORY.set(Some(d2d.clone()));
             let rt = d2d.CreateDCRenderTarget(&D2D1_RENDER_TARGET_PROPERTIES {
                 r#type: D2D1_RENDER_TARGET_TYPE_SOFTWARE,
                 pixelFormat: D2D1_PIXEL_FORMAT {
                     format: DXGI_FORMAT_B8G8R8A8_UNORM,
-                    alphaMode: D2D1_ALPHA_MODE_IGNORE,
+                    alphaMode: if alpha { D2D1_ALPHA_MODE_PREMULTIPLIED } else { D2D1_ALPHA_MODE_IGNORE },
                 },
                 ..Default::default()
             })?;
+            if alpha {
+                rt.SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
+            }
             let brush = rt.CreateSolidColorBrush(&color(0, 1.0), None)?;
             let dw: IDWriteFactory = DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)?;
             let fmt = |family: &str, size: f32, weight: i32, center: bool| -> Result<IDWriteTextFormat> {
@@ -314,6 +345,8 @@ impl Painter {
                 title: fmt("Segoe UI Variable Display", 26.0, 600, false)?,
                 strong: fmt("Segoe UI Variable Text", 13.0, 600, false)?,
                 letter: fmt("Segoe UI Variable Display", 20.0, 600, true)?,
+                year: fmt("Segoe UI Variable Display", 78.0, 300, true)?,
+                field: fmt("Segoe UI Variable Display", 19.0, 400, false)?,
                 label,
                 note,
                 rt,
@@ -345,10 +378,14 @@ impl Painter {
     }
     unsafe fn bitmap(&self, d: IWICBitmapDecoder) -> Result<ID2D1Bitmap> {
         unsafe {
-            let f = d.GetFrame(0)?;
+            self.convert(&d.GetFrame(0)?.cast()?)
+        }
+    }
+    unsafe fn convert(&self, f: &IWICBitmapSource) -> Result<ID2D1Bitmap> {
+        unsafe {
             let c = self.wic.CreateFormatConverter()?;
             c.Initialize(
-                &f,
+                f,
                 &GUID_WICPixelFormat32bppPBGRA,
                 WICBitmapDitherTypeNone,
                 None,
@@ -367,35 +404,120 @@ impl Painter {
         }
     }
 
-    fn ink(&self, c: u32, a: f32) -> &ID2D1SolidColorBrush {
+    pub fn ink(&self, c: u32, a: f32) -> &ID2D1SolidColorBrush {
         unsafe { self.brush.SetColor(&color(c, a)) };
         &self.brush
     }
-    fn fill(&self, r: D2D_RECT_F, radius: f32, c: u32) {
+    pub fn fill(&self, r: D2D_RECT_F, radius: f32, c: u32) {
         unsafe {
             let rr = D2D1_ROUNDED_RECT { rect: r, radiusX: radius, radiusY: radius };
             self.rt.FillRoundedRectangle(&rr, self.ink(c, 1.0));
         }
     }
-    fn write(&self, s: &str, f: &IDWriteTextFormat, r: D2D_RECT_F, c: u32, a: f32) {
+    pub fn write(&self, s: &str, f: &IDWriteTextFormat, r: D2D_RECT_F, c: u32, a: f32) {
         let t: Vec<u16> = s.encode_utf16().collect();
         unsafe {
             self.rt.DrawText(&t, f, &r, self.ink(c, a), D2D1_DRAW_TEXT_OPTIONS_CLIP, DWRITE_MEASURING_MODE_NATURAL)
         }
     }
-    fn image(&self, b: &ID2D1Bitmap, r: D2D_RECT_F, a: f32) {
+    pub fn image(&self, b: &ID2D1Bitmap, r: D2D_RECT_F, a: f32) {
         unsafe { self.rt.DrawBitmap(b, Some(&r), a, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR, None) }
     }
 
     pub fn width(&self, s: &str) -> f32 {
-        let t: Vec<u16> = s.encode_utf16().collect();
+        self.measure(s, &self.text)
+    }
+    pub fn measure(&self, s: &str, f: &IDWriteTextFormat) -> f32 {
         let mut m = DWRITE_TEXT_METRICS::default();
-        unsafe {
-            if let Ok(l) = self.dw.CreateTextLayout(&t, &self.text, 4000.0, 40.0) {
-                let _ = l.GetMetrics(&mut m);
-            }
+        if let Some(l) = self.lay(s, f, 40.0) {
+            let _ = unsafe { l.GetMetrics(&mut m) };
         }
         m.widthIncludingTrailingWhitespace.ceil()
+    }
+    fn lay(&self, s: &str, f: &IDWriteTextFormat, h: f32) -> Option<IDWriteTextLayout> {
+        let t: Vec<u16> = s.encode_utf16().collect();
+        unsafe { self.dw.CreateTextLayout(&t, f, 9000.0, h) }.ok()
+    }
+    /// Abscisse d'un caractère dans une ligne de saisie.
+    pub fn caret_x(&self, s: &str, f: &IDWriteTextFormat, at: u32) -> f32 {
+        let (mut x, mut y, mut m) = (0.0, 0.0, DWRITE_HIT_TEST_METRICS::default());
+        if let Some(l) = self.lay(s, f, 40.0) {
+            let _ = unsafe { l.HitTestTextPosition(at, false, &mut x, &mut y, &mut m) };
+        }
+        x
+    }
+    pub fn char_at(&self, s: &str, f: &IDWriteTextFormat, x: f32) -> u32 {
+        let (mut after, mut in_, mut m) = (BOOL(0), BOOL(0), DWRITE_HIT_TEST_METRICS::default());
+        if let Some(l) = self.lay(s, f, 40.0) {
+            let _ = unsafe { l.HitTestPoint(x, 20.0, &mut after, &mut in_, &mut m) };
+        }
+        m.textPosition + if after.as_bool() { m.length } else { 0 }
+    }
+    /// Ligne de saisie : texte décalé de `view`, sélection comprise. Le champ de Windows garde le clavier.
+    #[allow(clippy::too_many_arguments)]
+    pub fn entry(&self, s: &str, cue: &str, f: &IDWriteTextFormat, r: D2D_RECT_F, view: f32, sel: (u32, u32), p: Palette, accent: u32) {
+        unsafe { self.rt.PushAxisAlignedClip(&r, D2D1_ANTIALIAS_MODE_ALIASED) };
+        let wide = rect(r.left - view, r.top, r.left - view + 9000.0, r.bottom);
+        if s.is_empty() {
+            self.write(cue, f, r, p.dim, 1.0);
+        } else {
+            if sel.0 != sel.1 {
+                let (a, b) = (self.caret_x(s, f, sel.0), self.caret_x(s, f, sel.1));
+                let (mid, x) = ((r.top + r.bottom) / 2.0, r.left - view);
+                let b = D2D1_ROUNDED_RECT { rect: rect(x + a.min(b), mid - 14.0, x + a.max(b), mid + 14.0), radiusX: 5.0, radiusY: 5.0 };
+                unsafe { self.rt.FillRoundedRectangle(&b, self.ink(accent, 0.38)) };
+            }
+            self.write(s, f, wide, p.text, 1.0);
+        }
+        unsafe { self.rt.PopAxisAlignedClip() };
+    }
+    fn paragraph_layout(&self, s: &str, w: f32) -> Option<IDWriteTextLayout> {
+        let t: Vec<u16> = s.encode_utf16().collect();
+        unsafe {
+            let l = self.dw.CreateTextLayout(&t, &self.note, w, 1000.0).ok()?;
+            l.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING).ok()?;
+            Some(l)
+        }
+    }
+    pub fn paragraph_height(&self, s: &str, w: f32) -> f32 {
+        let mut m = DWRITE_TEXT_METRICS::default();
+        if let Some(l) = self.paragraph_layout(s, w) {
+            let _ = unsafe { l.GetMetrics(&mut m) };
+        }
+        m.height.ceil()
+    }
+    /// Texte sur plusieurs lignes, coupé au bas du cadre.
+    pub fn paragraph(&self, s: &str, r: D2D_RECT_F, c: u32) {
+        let Some(l) = self.paragraph_layout(s, r.right - r.left) else { return };
+        unsafe {
+            self.rt.PushAxisAlignedClip(&r, D2D1_ANTIALIAS_MODE_ALIASED);
+            self.rt.DrawTextLayout(windows_numerics::Vector2 { X: r.left, Y: r.top }, &l, self.ink(c, 1.0), D2D1_DRAW_TEXT_OPTIONS_NONE);
+            self.rt.PopAxisAlignedClip();
+        }
+    }
+    /// Image réduite d'une page, prête à servir de carte.
+    pub fn thumb(&self, s: &IStream, max: u32) -> Option<ID2D1Bitmap> {
+        unsafe {
+            let d = self.wic.CreateDecoderFromStream(s, std::ptr::null(), WICDecodeMetadataCacheOnDemand).ok()?;
+            let f = d.GetFrame(0).ok()?;
+            let (mut w, mut h) = (0, 0);
+            f.GetSize(&mut w, &mut h).ok()?;
+            let to = max.min(w).max(1);
+            let k = self.wic.CreateBitmapScaler().ok()?;
+            k.Initialize(&f, to, (h * to / w.max(1)).max(1), WICBitmapInterpolationModeFant).ok()?;
+            self.convert(&k.cast().ok()?).ok()
+        }
+    }
+    /// Dessine dans une image en mémoire, sur fond transparent.
+    pub fn offscreen(&self, dc: HDC, w: i32, h: i32, scale: f32, f: impl FnOnce(&Self)) -> Result<()> {
+        unsafe {
+            self.rt.BindDC(dc, &RECT { left: 0, top: 0, right: w, bottom: h })?;
+            self.rt.SetDpi(96.0 * scale, 96.0 * scale);
+            self.rt.BeginDraw();
+            self.rt.Clear(Some(&color(0, 0.0)));
+            f(self);
+            self.rt.EndDraw(None, None)
+        }
     }
 
     pub fn paint(&self, app: &App, sh: &Shared, hdc: HDC, client: RECT, maximized: bool) -> Result<()> {
@@ -531,14 +653,14 @@ impl Painter {
     }
 
     /// Icône d'un site, ou un globe si elle n'est pas connue.
-    fn site(&self, sh: &Shared, url: &str, x: f32, y: f32, dim: u32) {
+    pub fn site(&self, sh: &Shared, url: &str, x: f32, y: f32, dim: u32) {
         match sh.icons.get(crate::config::host(url)) {
             Some(b) => self.image(b, rect(x, y, x + 16.0, y + 16.0), 1.0),
             None => self.write("\u{E774}", &self.icon, rect(x - 4.0, y - 4.0, x + 20.0, y + 20.0), dim, 1.0),
         }
     }
 
-    fn page(&self, app: &App, sh: &Shared, w: f32, h: f32, bar: f32) {
+    pub fn page(&self, app: &App, sh: &Shared, w: f32, h: f32, bar: f32) {
         let (Some(pg), p) = (&app.page, app.palette) else { return };
         let f = Frame::new(w, h, bar);
         let title = if pg.settings { T::Settings } else if pg.history { T::History } else { T::Favorites };
@@ -772,7 +894,7 @@ impl Painter {
 }
 
 /// Encre sombre ou claire selon la couleur de fond, pour rester lisible.
-fn ink_on(c: u32) -> u32 {
+pub fn ink_on(c: u32) -> u32 {
     let light = 0.3 * (c >> 16 & 255) as f32 + 0.59 * (c >> 8 & 255) as f32 + 0.11 * (c & 255) as f32;
     if light > 120.0 { 0x08201A } else { 0xFFFFFF }
 }

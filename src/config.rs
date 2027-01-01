@@ -20,6 +20,8 @@ pub struct Config {
     pub top: bool,
     /// Sites que l'utilisateur a retirés des sites fréquents.
     pub hidden: Vec<String>,
+    /// Interface choisie ; rien tant que la question n'a pas été posée.
+    pub futur: Option<bool>,
 }
 
 pub fn data_dir() -> PathBuf {
@@ -107,6 +109,11 @@ fn parse(text: &str) -> Config {
             .as_array()
             .map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect())
             .unwrap_or_default(),
+        futur: match v["interface"].as_str() {
+            Some("future" | "futur") => Some(true),
+            Some("classic" | "classique") => Some(false),
+            _ => None,
+        },
         language: s("language", "auto"),
         theme: s("theme", "auto"),
         accent: u32::from_str_radix(s("accent", "").trim_start_matches('#'), 16).unwrap_or(0x3FC6A0) & 0xFFFFFF,

@@ -252,6 +252,9 @@ pub fn typing() {
 }
 
 fn show() {
+    if crate::futur::on() {
+        return crate::futur::layout(220);
+    }
     let Some((list, n, f, s, dark)) = with(|a| {
         let f = a.layout().field();
         (a.list, a.sugg.len(), f, a.scale, a.palette.dark)
@@ -287,6 +290,13 @@ fn show() {
 }
 
 pub fn hide() {
+    if crate::futur::on() {
+        let had = with(|a| {
+            (a.picked, a.completion) = (None, None);
+            !std::mem::take(&mut a.sugg).is_empty()
+        });
+        return if had == Some(true) { crate::futur::layout(220) };
+    }
     if let Some(h) = with(|a| {
         a.sugg.clear();
         a.picked = None;
@@ -319,6 +329,7 @@ pub fn move_pick(d: i32) {
             SendMessageW(edit, EM_SETSEL, Some(WPARAM(0x7FFF)), Some(LPARAM(0x7FFF)));
             let _ = InvalidateRect(Some(list), None, false);
         }
+        redraw();
     }
 }
 

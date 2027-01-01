@@ -86,6 +86,11 @@ pub enum Action {
     /// Ferme la fenêtre d'extension indiquée, si c'est encore elle qui est ouverte.
     PopupClose(isize),
     Menu,
+    /// Passe toutes les fenêtres en mode futur, ou en mode classique.
+    Mode(bool),
+    Esc,
+    /// Image d'une page qu'on vient de quitter.
+    Shot(u32, Option<IStream>),
     Layout,
     Quit,
     Restart,
@@ -97,7 +102,7 @@ impl Action {
         use Action::*;
         match self {
             Popup(i, ..) | Close(i) | Activate(i) | Show(i) | Pin(i) | Mute(i) | Audio(i, ..) | Zoom(i, _) | Crashed(i) | Detach(i, _) | Attach(i, ..) | Ready(i, _) | Url(i, _)
-            | Title(i, _) | Loading(i) | Done(i, _) | History(i) | Icon(i, _) | Fullscreen(i, _) | Slept(i) => Some(*i),
+            | Title(i, _) | Loading(i) | Done(i, _) | History(i) | Icon(i, _) | Fullscreen(i, _) | Slept(i) | Shot(i, _) => Some(*i),
             _ => None,
         }
     }
@@ -218,7 +223,11 @@ impl Shared {
         let w = crate::client(a.hwnd).right as f32 / a.scale;
         let favs: Vec<f32> = if self.show_bar { self.favs.iter().map(|f| f.width).collect() } else { vec![] };
         // Les extensions ne suivent pas en navigation privée.
-        Layout::new(w, a.tabs.len(), a.pins(), if a.private { 0 } else { self.exts.len() }, &favs)
+        let mut l = Layout::new(w, a.tabs.len(), a.pins(), if a.private { 0 } else { self.exts.len() }, &favs);
+        if a.futur {
+            l.bar = a.futur_bar();
+        }
+        l
     }
     /// Nombre de sites fréquents à montrer.
     pub fn tops(&self) -> usize {
@@ -279,6 +288,9 @@ pub struct App {
     /// La fenêtre est déplacée par son unique onglet : elle peut être déposée dans une autre.
     pub tab_move: bool,
     pub drop_at: Option<usize>,
+    pub futur: bool,
+    /// Scène du mode futur ; absente pendant qu'on s'en sert.
+    pub fut: Option<Box<crate::futur::Futur>>,
 }
 impl App {
     pub fn pins(&self) -> usize {

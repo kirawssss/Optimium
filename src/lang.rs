@@ -88,6 +88,19 @@ pub enum T {
     NoUndo,
     TopSites,
     Imported,
+    Interface,
+    Classic,
+    Future,
+    Choose,
+    ClassicNote,
+    FutureNote,
+    ChooseNote,
+    SideBySide,
+    AllPages,
+    ReleaseBack,
+    CapsuleHint,
+    Install,
+    Later,
 }
 
 type Table = (&'static str, Vec<&'static str>);
@@ -192,7 +205,7 @@ mod tests {
 
     #[test]
     fn langues_completes() {
-        let n = T::Imported as usize + 1;
+        let n = T::Later as usize + 1;
         let all: Vec<Table> = tables().collect();
         assert_eq!(all.len(), 31);
         assert_eq!(all[0].0, "en");

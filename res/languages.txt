@@ -54,7 +54,7 @@ Accent color
 Language
 General
 Reopen tabs on startup
-Install updates automatically
+Look for updates automatically
 Make Optimium the default browser
 Search engine
 Passwords and autofill
@@ -74,6 +74,19 @@ Sign in to Google
 This cannot be undone.
 Show frequent sites on new tabs
 Favorites added:
+Interface
+Classic mode
+Future mode
+Choose your Optimium
+Tabs and a toolbar, like the browsers you already know.
+No tabs, no toolbar. One capsule, and your pages around it.
+You can change this at any time in Settings.
+Side by side
+All pages
+Release to come back
+Click to search. Pull down to see the page behind.
+Install
+Later
 
 [fr]
 Nouvel onglet
@@ -131,7 +144,7 @@ Couleur d'accent
 Langue
 Général
 Rouvrir les onglets au démarrage
-Installer les mises à jour automatiquement
+Rechercher les mises à jour automatiquement
 Définir Optimium comme navigateur par défaut
 Moteur de recherche
 Mots de passe et remplissage automatique
@@ -151,6 +164,19 @@ Se connecter à Google
 Cette action est définitive.
 Afficher les sites fréquents dans les nouveaux onglets
 Favoris ajoutés :
+Interface
+Mode classique
+Mode futur
+Choisissez votre Optimium
+Des onglets et une barre d'outils, comme les navigateurs que vous connaissez.
+Ni onglets, ni barre d'outils. Une capsule, et vos pages autour.
+Vous pourrez changer à tout moment dans les réglages.
+Côte à côte
+Toutes les pages
+Relâchez pour revenir
+Cliquez pour chercher. Tirez vers le bas pour voir la page derrière.
+Installer
+Plus tard
 
 [es]
 Nueva pestaña
@@ -208,7 +234,7 @@ Color de énfasis
 Idioma
 General
 Reabrir las pestañas al iniciar
-Instalar actualizaciones automáticamente
+Buscar actualizaciones automáticamente
 Establecer Optimium como navegador predeterminado
 Motor de búsqueda
 Contraseñas y autocompletar
@@ -228,6 +254,19 @@ Iniciar sesión en Google
 Esta acción no se puede deshacer.
 Mostrar sitios frecuentes en pestañas nuevas
 Favoritos añadidos:
+Interfaz
+Modo clásico
+Modo futuro
+Elige tu Optimium
+Pestañas y una barra de herramientas, como los navegadores que ya conoces.
+Sin pestañas ni barra. Una cápsula y tus páginas alrededor.
+Puedes cambiarlo cuando quieras en los ajustes.
+Lado a lado
+Todas las páginas
+Suelta para volver
+Haz clic para buscar. Tira hacia abajo para ver la página de detrás.
+Instalar
+Más tarde
 
 [pt-BR]
 Nova guia
@@ -285,7 +324,7 @@ Cor de destaque
 Idioma
 Geral
 Reabrir guias ao iniciar
-Instalar atualizações automaticamente
+Procurar atualizações automaticamente
 Definir o Optimium como navegador padrão
 Mecanismo de pesquisa
 Senhas e preenchimento automático
@@ -305,6 +344,19 @@ Fazer login no Google
 Esta ação não pode ser desfeita.
 Mostrar sites frequentes em novas guias
 Favoritos adicionados:
+Interface
+Modo clássico
+Modo futuro
+Escolha o seu Optimium
+Abas e uma barra de ferramentas, como nos navegadores que você já conhece.
+Sem abas, sem barra. Uma cápsula e suas páginas ao redor.
+Você pode mudar isso a qualquer momento nas configurações.
+Lado a lado
+Todas as páginas
+Solte para voltar
+Clique para pesquisar. Puxe para baixo para ver a página de trás.
+Instalar
+Mais tarde
 
 [pt-PT]
 Novo separador
@@ -362,7 +414,7 @@ Cor de destaque
 Idioma
 Geral
 Reabrir separadores ao iniciar
-Instalar atualizações automaticamente
+Procurar atualizações automaticamente
 Definir o Optimium como navegador predefinido
 Motor de pesquisa
 Palavras-passe e preenchimento automático
@@ -382,6 +434,19 @@ Iniciar sessão no Google
 Esta ação não pode ser anulada.
 Mostrar sites frequentes em novos separadores
 Favoritos adicionados:
+Interface
+Modo clássico
+Modo futuro
+Escolha o seu Optimium
+Separadores e uma barra de ferramentas, como nos navegadores que já conhece.
+Sem separadores, sem barra. Uma cápsula e as suas páginas à volta.
+Pode mudar isto a qualquer momento nas definições.
+Lado a lado
+Todas as páginas
+Solte para voltar
+Clique para pesquisar. Puxe para baixo para ver a página de trás.
+Instalar
+Mais tarde
 
 [de]
 Neuer Tab
@@ -439,7 +504,7 @@ Akzentfarbe
 Sprache
 Allgemein
 Tabs beim Start wieder öffnen
-Updates automatisch installieren
+Automatisch nach Updates suchen
 Optimium als Standardbrowser festlegen
 Suchmaschine
 Passwörter und automatisches Ausfüllen
@@ -459,6 +524,19 @@ Bei Google anmelden
 Dies kann nicht rückgängig gemacht werden.
 Häufig besuchte Websites in neuen Tabs anzeigen
 Hinzugefügte Favoriten:
+Oberfläche
+Klassischer Modus
+Zukunftsmodus
+Wähle dein Optimium
+Tabs und eine Symbolleiste, wie in den Browsern, die du kennst.
+Keine Tabs, keine Leiste. Eine Kapsel und deine Seiten ringsum.
+Du kannst das jederzeit in den Einstellungen ändern.
+Nebeneinander
+Alle Seiten
+Loslassen, um zurückzukehren
+Klicke, um zu suchen. Ziehe nach unten, um die Seite dahinter zu sehen.
+Installieren
+Später
 
 [it]
 Nuova scheda
@@ -516,7 +594,7 @@ Colore principale
 Lingua
 Generali
 Riapri le schede all'avvio
-Installa gli aggiornamenti automaticamente
+Cerca aggiornamenti automaticamente
 Imposta Optimium come browser predefinito
 Motore di ricerca
 Password e compilazione automatica
@@ -536,6 +614,19 @@ Accedi a Google
 L'operazione non può essere annullata.
 Mostra i siti frequenti nelle nuove schede
 Preferiti aggiunti:
+Interfaccia
+Modalità classica
+Modalità futura
+Scegli il tuo Optimium
+Schede e una barra degli strumenti, come nei browser che già conosci.
+Niente schede, niente barra. Una capsula e le tue pagine intorno.
+Puoi cambiare in qualsiasi momento nelle impostazioni.
+Affiancate
+Tutte le pagine
+Rilascia per tornare
+Fai clic per cercare. Tira verso il basso per vedere la pagina dietro.
+Installa
+Più tardi
 
 [nl]
 Nieuw tabblad
@@ -593,7 +684,7 @@ Accentkleur
 Taal
 Algemeen
 Tabbladen opnieuw openen bij het starten
-Updates automatisch installeren
+Automatisch naar updates zoeken
 Optimium instellen als standaardbrowser
 Zoekmachine
 Wachtwoorden en automatisch invullen
@@ -613,6 +704,19 @@ Inloggen bij Google
 Dit kan niet ongedaan worden gemaakt.
 Vaak bezochte sites tonen op nieuwe tabbladen
 Toegevoegde favorieten:
+Interface
+Klassieke modus
+Toekomstmodus
+Kies jouw Optimium
+Tabbladen en een werkbalk, zoals in de browsers die je kent.
+Geen tabbladen, geen werkbalk. Eén capsule met je pagina's eromheen.
+Je kunt dit altijd wijzigen in de instellingen.
+Naast elkaar
+Alle pagina's
+Laat los om terug te gaan
+Klik om te zoeken. Trek omlaag om de pagina erachter te zien.
+Installeren
+Later
 
 [pl]
 Nowa karta
@@ -670,7 +774,7 @@ Kolor akcentu
 Język
 Ogólne
 Otwieraj karty ponownie przy uruchamianiu
-Instaluj aktualizacje automatycznie
+Automatycznie szukaj aktualizacji
 Ustaw Optimium jako domyślną przeglądarkę
 Wyszukiwarka
 Hasła i autouzupełnianie
@@ -690,6 +794,19 @@ Zaloguj się do Google
 Tej operacji nie można cofnąć.
 Pokazuj częste witryny na nowych kartach
 Dodane ulubione:
+Interfejs
+Tryb klasyczny
+Tryb przyszłości
+Wybierz swoje Optimium
+Karty i pasek narzędzi, jak w przeglądarkach, które już znasz.
+Bez kart i bez paska. Jedna kapsuła, a wokół niej Twoje strony.
+Możesz to zmienić w każdej chwili w ustawieniach.
+Obok siebie
+Wszystkie strony
+Puść, aby wrócić
+Kliknij, aby wyszukać. Pociągnij w dół, aby zobaczyć stronę z tyłu.
+Zainstaluj
+Później
 
 [cs]
 Nová karta
@@ -747,7 +864,7 @@ Barva zvýraznění
 Jazyk
 Obecné
 Po spuštění znovu otevřít karty
-Instalovat aktualizace automaticky
+Automaticky vyhledávat aktualizace
 Nastavit Optimium jako výchozí prohlížeč
 Vyhledávač
 Hesla a automatické vyplňování
@@ -767,6 +884,19 @@ Přihlásit se ke Googlu
 Tuto akci nelze vrátit zpět.
 Zobrazovat časté weby na nových kartách
 Přidané oblíbené položky:
+Rozhraní
+Klasický režim
+Režim budoucnosti
+Vyberte si své Optimium
+Karty a panel nástrojů, jako v prohlížečích, které už znáte.
+Žádné karty, žádný panel. Jedna kapsle a kolem ní vaše stránky.
+Kdykoli to můžete změnit v nastavení.
+Vedle sebe
+Všechny stránky
+Uvolněním se vrátíte
+Kliknutím hledejte. Tažením dolů uvidíte stránku vzadu.
+Nainstalovat
+Později
 
 [sk]
 Nová karta
@@ -824,7 +954,7 @@ Farba zvýraznenia
 Jazyk
 Všeobecné
 Po spustení znova otvoriť karty
-Inštalovať aktualizácie automaticky
+Automaticky vyhľadávať aktualizácie
 Nastaviť Optimium ako predvolený prehliadač
 Vyhľadávač
 Heslá a automatické dopĺňanie
@@ -844,6 +974,19 @@ Prihlásiť sa do Googlu
 Túto akciu nemožno vrátiť späť.
 Zobrazovať časté stránky na nových kartách
 Pridané obľúbené položky:
+Rozhranie
+Klasický režim
+Režim budúcnosti
+Vyberte si svoje Optimium
+Karty a panel nástrojov, ako v prehliadačoch, ktoré už poznáte.
+Žiadne karty, žiadny panel. Jedna kapsula a okolo nej vaše stránky.
+Kedykoľvek to môžete zmeniť v nastaveniach.
+Vedľa seba
+Všetky stránky
+Uvoľnením sa vrátite
+Kliknutím hľadajte. Potiahnutím nadol uvidíte stránku vzadu.
+Nainštalovať
+Neskôr
 
 [hu]
 Új lap
@@ -901,7 +1044,7 @@ Kiemelőszín
 Nyelv
 Általános
 Lapok újranyitása indításkor
-Frissítések automatikus telepítése
+Frissítések automatikus keresése
 Az Optimium beállítása alapértelmezett böngészőként
 Keresőmotor
 Jelszavak és automatikus kitöltés
@@ -921,6 +1064,19 @@ Bejelentkezés a Google-ba
 Ez nem vonható vissza.
 Gyakori webhelyek megjelenítése az új lapokon
 Hozzáadott kedvencek:
+Felület
+Klasszikus mód
+Jövő mód
+Válaszd ki az Optimiumodat
+Lapok és eszköztár, mint a már ismert böngészőkben.
+Se lapok, se eszköztár. Egy kapszula, körülötte az oldalaid.
+Ezt bármikor módosíthatod a beállításokban.
+Egymás mellett
+Minden oldal
+Engedd el a visszatéréshez
+Kattints a kereséshez. Húzd lefelé a mögötte lévő oldal megtekintéséhez.
+Telepítés
+Később
 
 [ro]
 Filă nouă
@@ -978,7 +1134,7 @@ Culoare de accent
 Limbă
 General
 Redeschide filele la pornire
-Instalează actualizările automat
+Caută automat actualizări
 Setează Optimium ca browser implicit
 Motor de căutare
 Parole și completare automată
@@ -998,6 +1154,19 @@ Conectează-te la Google
 Acțiunea nu poate fi anulată.
 Afișează site-urile frecvente în filele noi
 Preferințe adăugate:
+Interfață
+Mod clasic
+Mod viitor
+Alege-ți Optimium
+File și o bară de instrumente, ca în browserele pe care le știi.
+Fără file, fără bară. O capsulă și paginile tale în jurul ei.
+Poți schimba oricând din setări.
+Alăturate
+Toate paginile
+Eliberează pentru a reveni
+Fă clic pentru a căuta. Trage în jos pentru a vedea pagina din spate.
+Instalează
+Mai târziu
 
 [sv]
 Ny flik
@@ -1055,7 +1224,7 @@ Accentfärg
 Språk
 Allmänt
 Öppna flikar igen vid start
-Installera uppdateringar automatiskt
+Sök efter uppdateringar automatiskt
 Gör Optimium till standardwebbläsare
 Sökmotor
 Lösenord och autofyll
@@ -1075,6 +1244,19 @@ Logga in på Google
 Detta kan inte ångras.
 Visa ofta besökta webbplatser på nya flikar
 Tillagda favoriter:
+Gränssnitt
+Klassiskt läge
+Framtidsläge
+Välj ditt Optimium
+Flikar och ett verktygsfält, som i webbläsarna du redan känner till.
+Inga flikar, inget verktygsfält. En kapsel med dina sidor runt om.
+Du kan ändra detta när som helst i inställningarna.
+Sida vid sida
+Alla sidor
+Släpp för att gå tillbaka
+Klicka för att söka. Dra nedåt för att se sidan bakom.
+Installera
+Senare
 
 [da]
 Ny fane
@@ -1132,7 +1314,7 @@ Accentfarve
 Sprog
 Generelt
 Genåbn faner ved start
-Installer opdateringer automatisk
+Søg automatisk efter opdateringer
 Gør Optimium til standardbrowser
 Søgemaskine
 Adgangskoder og autofyld
@@ -1152,6 +1334,19 @@ Log ind på Google
 Dette kan ikke fortrydes.
 Vis ofte besøgte websteder på nye faner
 Tilføjede favoritter:
+Grænseflade
+Klassisk tilstand
+Fremtidstilstand
+Vælg dit Optimium
+Faner og en værktøjslinje, som i de browsere, du allerede kender.
+Ingen faner, ingen værktøjslinje. Én kapsel med dine sider omkring.
+Du kan altid ændre det i indstillingerne.
+Side om side
+Alle sider
+Slip for at vende tilbage
+Klik for at søge. Træk ned for at se siden bagved.
+Installer
+Senere
 
 [nb]
 Ny fane
@@ -1209,7 +1404,7 @@ Aksentfarge
 Språk
 Generelt
 Åpne faner på nytt ved oppstart
-Installer oppdateringer automatisk
+Se etter oppdateringer automatisk
 Gjør Optimium til standardnettleser
 Søkemotor
 Passord og autofyll
@@ -1229,6 +1424,19 @@ Logg på Google
 Dette kan ikke angres.
 Vis ofte besøkte nettsteder på nye faner
 Favoritter lagt til:
+Grensesnitt
+Klassisk modus
+Fremtidsmodus
+Velg ditt Optimium
+Faner og en verktøylinje, som i nettleserne du allerede kjenner.
+Ingen faner, ingen verktøylinje. Én kapsel med sidene dine rundt.
+Du kan endre dette når som helst i innstillingene.
+Side om side
+Alle sider
+Slipp for å gå tilbake
+Klikk for å søke. Dra ned for å se siden bak.
+Installer
+Senere
 
 [fi]
 Uusi välilehti
@@ -1286,7 +1494,7 @@ Korostusväri
 Kieli
 Yleiset
 Avaa välilehdet uudelleen käynnistettäessä
-Asenna päivitykset automaattisesti
+Etsi päivityksiä automaattisesti
 Aseta Optimium oletusselaimeksi
 Hakukone
 Salasanat ja automaattinen täyttö
@@ -1306,6 +1514,19 @@ Kirjaudu Googleen
 Tätä ei voi kumota.
 Näytä usein käytetyt sivustot uusissa välilehdissä
 Lisätyt suosikit:
+Käyttöliittymä
+Klassinen tila
+Tulevaisuustila
+Valitse oma Optimiumisi
+Välilehdet ja työkalupalkki, kuten tutuissa selaimissa.
+Ei välilehtiä eikä palkkia. Yksi kapseli ja sivusi sen ympärillä.
+Voit muuttaa tätä milloin tahansa asetuksissa.
+Vierekkäin
+Kaikki sivut
+Palaa vapauttamalla
+Hae napsauttamalla. Vedä alas nähdäksesi takana olevan sivun.
+Asenna
+Myöhemmin
 
 [el]
 Νέα καρτέλα
@@ -1363,7 +1584,7 @@ Ctrl Shift
 Γλώσσα
 Γενικά
 Άνοιγμα ξανά των καρτελών κατά την εκκίνηση
-Αυτόματη εγκατάσταση ενημερώσεων
+Αυτόματη αναζήτηση ενημερώσεων
 Ορισμός του Optimium ως προεπιλεγμένου προγράμματος περιήγησης
 Μηχανή αναζήτησης
 Κωδικοί πρόσβασης και αυτόματη συμπλήρωση
@@ -1383,6 +1604,19 @@ Cookie και δεδομένα ιστότοπων
 Η ενέργεια δεν αναιρείται.
 Εμφάνιση συχνών ιστότοπων στις νέες καρτέλες
 Αγαπημένα που προστέθηκαν:
+Περιβάλλον
+Κλασική λειτουργία
+Λειτουργία του μέλλοντος
+Επιλέξτε το δικό σας Optimium
+Καρτέλες και γραμμή εργαλείων, όπως στα προγράμματα που ήδη γνωρίζετε.
+Χωρίς καρτέλες, χωρίς γραμμή. Μία κάψουλα και γύρω της οι σελίδες σας.
+Μπορείτε να το αλλάξετε όποτε θέλετε στις ρυθμίσεις.
+Δίπλα δίπλα
+Όλες οι σελίδες
+Αφήστε για επιστροφή
+Κάντε κλικ για αναζήτηση. Τραβήξτε προς τα κάτω για να δείτε την πίσω σελίδα.
+Εγκατάσταση
+Αργότερα
 
 [tr]
 Yeni sekme
@@ -1440,7 +1674,7 @@ Vurgu rengi
 Dil
 Genel
 Başlangıçta sekmeleri yeniden aç
-Güncellemeleri otomatik yükle
+Güncellemeleri otomatik olarak ara
 Optimium'u varsayılan tarayıcı yap
 Arama motoru
 Parolalar ve otomatik doldurma
@@ -1460,6 +1694,19 @@ Google'da oturum aç
 Bu işlem geri alınamaz.
 Yeni sekmelerde sık ziyaret edilen siteleri göster
 Eklenen sık kullanılanlar:
+Arayüz
+Klasik mod
+Gelecek modu
+Optimium'unuzu seçin
+Bildiğiniz tarayıcılardaki gibi sekmeler ve araç çubuğu.
+Sekme yok, çubuk yok. Bir kapsül ve çevresinde sayfalarınız.
+Bunu istediğiniz zaman ayarlardan değiştirebilirsiniz.
+Yan yana
+Tüm sayfalar
+Geri dönmek için bırakın
+Aramak için tıklayın. Arkadaki sayfayı görmek için aşağı çekin.
+Yükle
+Sonra
 
 [ru]
 Новая вкладка
@@ -1517,7 +1764,7 @@ Ctrl Shift
 Язык
 Общие
 Открывать прежние вкладки при запуске
-Устанавливать обновления автоматически
+Автоматически искать обновления
 Сделать Optimium браузером по умолчанию
 Поисковая система
 Пароли и автозаполнение
@@ -1537,6 +1784,19 @@ Ctrl Shift
 Это действие нельзя отменить.
 Показывать частые сайты в новых вкладках
 Добавлено в избранное:
+Интерфейс
+Классический режим
+Режим будущего
+Выберите свой Optimium
+Вкладки и панель инструментов, как в привычных браузерах.
+Ни вкладок, ни панели. Одна капсула, а вокруг неё ваши страницы.
+Это можно в любой момент изменить в настройках.
+Рядом
+Все страницы
+Отпустите, чтобы вернуться
+Нажмите для поиска. Потяните вниз, чтобы увидеть страницу позади.
+Установить
+Позже
 
 [uk]
 Нова вкладка
@@ -1594,7 +1854,7 @@ Ctrl Shift
 Мова
 Загальні
 Відкривати попередні вкладки під час запуску
-Установлювати оновлення автоматично
+Автоматично шукати оновлення
 Зробити Optimium браузером за умовчанням
 Пошукова система
 Паролі та автозаповнення
@@ -1614,6 +1874,19 @@ Ctrl Shift
 Цю дію не можна скасувати.
 Показувати часті сайти в нових вкладках
 Додано до вибраного:
+Інтерфейс
+Класичний режим
+Режим майбутнього
+Оберіть свій Optimium
+Вкладки й панель інструментів, як у звичних браузерах.
+Без вкладок і панелі. Одна капсула, а навколо неї ваші сторінки.
+Це можна будь-коли змінити в налаштуваннях.
+Поруч
+Усі сторінки
+Відпустіть, щоб повернутися
+Натисніть для пошуку. Потягніть униз, щоб побачити сторінку позаду.
+Установити
+Пізніше
 
 [ar]
 علامة تبويب جديدة
@@ -1671,7 +1944,7 @@ Ctrl Shift
 اللغة
 عام
 إعادة فتح علامات التبويب عند بدء التشغيل
-تثبيت التحديثات تلقائيًا
+البحث عن التحديثات تلقائيًا
 تعيين Optimium كمتصفح افتراضي
 محرك البحث
 كلمات المرور والملء التلقائي
@@ -1691,6 +1964,19 @@ Ctrl Shift
 لا يمكن التراجع عن هذا الإجراء.
 عرض المواقع المتكررة في علامات التبويب الجديدة
 المفضلة المضافة:
+الواجهة
+الوضع الكلاسيكي
+وضع المستقبل
+اختر Optimium الذي يناسبك
+علامات تبويب وشريط أدوات، كما في المتصفحات التي تعرفها.
+بلا علامات تبويب ولا شريط أدوات. كبسولة واحدة وصفحاتك من حولها.
+يمكنك تغيير ذلك في أي وقت من الإعدادات.
+جنبًا إلى جنب
+كل الصفحات
+اترك للعودة
+انقر للبحث. اسحب للأسفل لرؤية الصفحة الخلفية.
+تثبيت
+لاحقًا
 
 [he]
 כרטיסייה חדשה
@@ -1748,7 +2034,7 @@ Ctrl Shift
 שפה
 כללי
 פתיחה מחדש של הכרטיסיות בהפעלה
-התקנת עדכונים אוטומטית
+חיפוש עדכונים אוטומטי
 הגדרת Optimium כדפדפן ברירת המחדל
 מנוע חיפוש
 סיסמאות ומילוי אוטומטי
@@ -1768,6 +2054,19 @@ Ctrl Shift
 לא ניתן לבטל פעולה זו.
 הצגת אתרים נפוצים בכרטיסיות חדשות
 מועדפים שנוספו:
+ממשק
+מצב קלאסי
+מצב עתידי
+בחרו את ה-Optimium שלכם
+כרטיסיות וסרגל כלים, כמו בדפדפנים שאתם מכירים.
+בלי כרטיסיות ובלי סרגל. קפסולה אחת, והדפים שלכם סביבה.
+אפשר לשנות זאת בכל עת בהגדרות.
+זה לצד זה
+כל הדפים
+שחררו כדי לחזור
+לחצו לחיפוש. משכו למטה כדי לראות את הדף שמאחור.
+התקנה
+אחר כך
 
 [hi]
 नया टैब
@@ -1825,7 +2124,7 @@ Ctrl Shift
 भाषा
 सामान्य
 शुरू होने पर टैब फिर से खोलें
-अपडेट अपने आप इंस्टॉल करें
+अपडेट अपने-आप खोजें
 Optimium को डिफ़ॉल्ट ब्राउज़र बनाएँ
 खोज इंजन
 पासवर्ड और ऑटोफ़िल
@@ -1845,6 +2144,19 @@ Google में साइन इन करें
 इसे वापस नहीं लाया जा सकता।
 नए टैब पर अक्सर देखी जाने वाली साइटें दिखाएँ
 जोड़े गए पसंदीदा:
+इंटरफ़ेस
+क्लासिक मोड
+भविष्य मोड
+अपना Optimium चुनें
+टैब और टूलबार, जैसे आपके जाने-पहचाने ब्राउज़र में।
+न टैब, न टूलबार। एक कैप्सूल और उसके चारों ओर आपके पेज।
+आप इसे सेटिंग में कभी भी बदल सकते हैं।
+साथ-साथ
+सभी पेज
+वापस आने के लिए छोड़ें
+खोजने के लिए क्लिक करें। पीछे का पेज देखने के लिए नीचे खींचें।
+इंस्टॉल करें
+बाद में
 
 [id]
 Tab baru
@@ -1902,7 +2214,7 @@ Warna aksen
 Bahasa
 Umum
 Buka kembali tab saat memulai
-Pasang pembaruan secara otomatis
+Cari pembaruan secara otomatis
 Jadikan Optimium browser default
 Mesin pencari
 Sandi dan isi otomatis
@@ -1922,6 +2234,19 @@ Login ke Google
 Tindakan ini tidak dapat dibatalkan.
 Tampilkan situs yang sering dikunjungi di tab baru
 Favorit ditambahkan:
+Antarmuka
+Mode klasik
+Mode masa depan
+Pilih Optimium Anda
+Tab dan bilah alat, seperti browser yang sudah Anda kenal.
+Tanpa tab, tanpa bilah alat. Satu kapsul, dikelilingi halaman Anda.
+Anda dapat mengubahnya kapan saja di setelan.
+Berdampingan
+Semua halaman
+Lepaskan untuk kembali
+Klik untuk menelusuri. Tarik ke bawah untuk melihat halaman di belakang.
+Instal
+Nanti
 
 [vi]
 Thẻ mới
@@ -1979,7 +2304,7 @@ Màu nhấn
 Ngôn ngữ
 Chung
 Mở lại các thẻ khi khởi động
-Tự động cài đặt bản cập nhật
+Tự động tìm bản cập nhật
 Đặt Optimium làm trình duyệt mặc định
 Công cụ tìm kiếm
 Mật khẩu và tự động điền
@@ -1999,6 +2324,19 @@ Nhập mục yêu thích
 Không thể hoàn tác thao tác này.
 Hiện các trang web thường truy cập trên thẻ mới
 Mục yêu thích đã thêm:
+Giao diện
+Chế độ cổ điển
+Chế độ tương lai
+Chọn Optimium của bạn
+Thẻ và thanh công cụ, như các trình duyệt bạn đã quen.
+Không thẻ, không thanh công cụ. Một viên nang và các trang xung quanh.
+Bạn có thể thay đổi bất cứ lúc nào trong phần cài đặt.
+Cạnh nhau
+Tất cả các trang
+Thả ra để quay lại
+Nhấp để tìm kiếm. Kéo xuống để xem trang phía sau.
+Cài đặt
+Để sau
 
 [th]
 แท็บใหม่
@@ -2056,7 +2394,7 @@ Ctrl Shift
 ภาษา
 ทั่วไป
 เปิดแท็บเดิมเมื่อเริ่มต้น
-ติดตั้งอัปเดตโดยอัตโนมัติ
+ค้นหาอัปเดตโดยอัตโนมัติ
 ตั้ง Optimium เป็นเบราว์เซอร์เริ่มต้น
 เครื่องมือค้นหา
 รหัสผ่านและการป้อนอัตโนมัติ
@@ -2076,6 +2414,19 @@ Ctrl Shift
 การดำเนินการนี้ย้อนกลับไม่ได้
 แสดงเว็บไซต์ที่เข้าบ่อยในแท็บใหม่
 รายการโปรดที่เพิ่ม:
+อินเทอร์เฟซ
+โหมดคลาสสิก
+โหมดอนาคต
+เลือก Optimium ของคุณ
+แท็บและแถบเครื่องมือ เหมือนเบราว์เซอร์ที่คุณคุ้นเคย
+ไม่มีแท็บ ไม่มีแถบเครื่องมือ มีแคปซูลเดียวกับหน้าเว็บรอบๆ
+คุณเปลี่ยนได้ทุกเมื่อในการตั้งค่า
+เคียงข้างกัน
+หน้าทั้งหมด
+ปล่อยเพื่อกลับ
+คลิกเพื่อค้นหา ดึงลงเพื่อดูหน้าที่อยู่ด้านหลัง
+ติดตั้ง
+ไว้ทีหลัง
 
 [ja]
 新しいタブ
@@ -2133,7 +2484,7 @@ Ctrl Shift
 言語
 全般
 起動時に前回のタブを開く
-更新を自動的にインストール
+更新を自動的に確認
 Optimium を既定のブラウザーにする
 検索エンジン
 パスワードと自動入力
@@ -2153,6 +2504,19 @@ Google にログイン
 この操作は元に戻せません。
 新しいタブによく使うサイトを表示
 追加したお気に入り:
+インターフェース
+クラシックモード
+未来モード
+あなたの Optimium を選択
+使い慣れたブラウザーと同じ、タブとツールバー。
+タブもツールバーもなし。1つのカプセルと、それを囲むページ。
+設定からいつでも変更できます。
+左右に並べる
+すべてのページ
+離すと戻ります
+クリックで検索。下に引くと後ろのページが見えます。
+インストール
+後で
 
 [ko]
 새 탭
@@ -2210,7 +2574,7 @@ Ctrl Shift
 언어
 일반
 시작할 때 탭 다시 열기
-업데이트 자동 설치
+업데이트 자동 확인
 Optimium을 기본 브라우저로 설정
 검색 엔진
 비밀번호 및 자동 완성
@@ -2230,6 +2594,19 @@ Google에 로그인
 이 작업은 취소할 수 없습니다.
 새 탭에 자주 가는 사이트 표시
 추가된 즐겨찾기:
+인터페이스
+클래식 모드
+미래 모드
+나만의 Optimium 선택
+익숙한 브라우저처럼 탭과 도구 모음이 있습니다.
+탭도 도구 모음도 없습니다. 캡슐 하나와 그 주위의 페이지뿐입니다.
+설정에서 언제든지 바꿀 수 있습니다.
+나란히
+모든 페이지
+놓으면 돌아갑니다
+클릭하여 검색하세요. 아래로 당기면 뒤쪽 페이지가 보입니다.
+설치
+나중에
 
 [zh-Hans]
 新建标签页
@@ -2287,7 +2664,7 @@ Ctrl Shift
 语言
 常规
 启动时重新打开标签页
-自动安装更新
+自动检查更新
 将 Optimium 设为默认浏览器
 搜索引擎
 密码和自动填充
@@ -2307,6 +2684,19 @@ Cookie 和网站数据
 此操作无法撤消。
 在新标签页中显示常用网站
 已添加的收藏:
+界面
+经典模式
+未来模式
+选择你的 Optimium
+标签页和工具栏，与你熟悉的浏览器一样。
+没有标签页，没有工具栏。一枚胶囊，页面环绕四周。
+你可以随时在设置中更改。
+并排
+所有页面
+松开即可返回
+点击即可搜索。向下拉可查看后面的页面。
+安装
+稍后
 
 [zh-Hant]
 新分頁
@@ -2364,7 +2754,7 @@ Ctrl Shift
 語言
 一般
 啟動時重新開啟分頁
-自動安裝更新
+自動檢查更新
 將 Optimium 設為預設瀏覽器
 搜尋引擎
 密碼和自動填入
@@ -2384,3 +2774,16 @@ Cookie 和網站資料
 此動作無法復原。
 在新分頁顯示常用網站
 已新增的我的最愛:
+介面
+經典模式
+未來模式
+選擇你的 Optimium
+分頁和工具列，與你熟悉的瀏覽器一樣。
+沒有分頁，沒有工具列。一枚膠囊，頁面環繞四周。
+你可以隨時在設定中變更。
+並排
+所有頁面
+放開即可返回
+點按即可搜尋。向下拉可查看後面的頁面。
+安裝
+稍後

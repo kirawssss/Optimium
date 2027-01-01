@@ -1,7 +1,7 @@
-//! Mises à jour : la dernière version publiée sur GitHub est téléchargée, contrôlée puis mise en place.
-//! L'exécutable en cours est renommé, ce que Windows permet : la nouvelle version sert au prochain lancement.
+//! Mises à jour : la dernière version publiée sur GitHub est téléchargée et contrôlée en arrière-plan, puis
+//! proposée. Rien n'est remplacé sans accord : `install` n'est appelé qu'après un clic, à la fermeture.
 use serde_json::Value;
-use std::{fs, os::windows::process::CommandExt, path::Path, process::Command, thread::sleep, time::Duration};
+use std::{fs, os::windows::process::CommandExt, path::Path, process::Command, sync::Mutex, thread::sleep, time::Duration};
 use windows::{
     Win32::{
         Security::Cryptography::{BCRYPT_SHA256_ALG_HANDLE, BCryptHash},
@@ -26,11 +26,19 @@ pub fn allowed() -> bool {
     option_env!("OPTIMIUM_TEST_MAJ").is_some() || std::env::var_os("OPTIMIUM_DONNEES").is_none()
 }
 
-/// Vérifie peu après le lancement puis toutes les six heures ; revient quand une version est en place.
+/// Version téléchargée et contrôlée, prête à être installée.
+pub struct Offer {
+    pub version: String,
+    pub notes: String,
+    hash: String,
+}
+pub static READY: Mutex<Option<Offer>> = Mutex::new(None);
+
+/// Vérifie peu après le lancement puis toutes les six heures ; revient quand une version est prête.
 pub fn watch(exe: &Path, data: &Path) {
     sleep(Duration::from_secs(if option_env!("OPTIMIUM_TEST_MAJ").is_some() { 3 } else { 20 }));
     let _ = fs::remove_file(exe.with_extension("ancien.exe"));
-    while install(exe, data).is_none() {
+    while prepare(exe, data).is_none() {
         sleep(Duration::from_secs(6 * 3600));
     }
 }
@@ -41,15 +49,17 @@ fn numbers(v: &str) -> Option<[u32; 3]> {
     n.next().is_none().then_some(r)
 }
 
-/// Adresse, taille et empreinte d'une version plus récente que `current`.
-fn newer(text: &str, current: &str) -> Option<(String, u64, String)> {
+/// Adresse, taille et description d'une version plus récente que `current`.
+fn newer(text: &str, current: &str) -> Option<(String, u64, Offer)> {
     let v: Value = serde_json::from_str(text).ok()?;
     if numbers(v["tag_name"].as_str()?)? <= numbers(current)? {
         return None;
     }
     let a = v["assets"].as_array()?.iter().find(|a| a["name"] == ASSET)?;
     let hash = a["digest"].as_str()?.strip_prefix("sha256:")?.to_lowercase();
-    Some((a["browser_download_url"].as_str()?.into(), a["size"].as_u64()?, hash))
+    let version = v["tag_name"].as_str()?.trim_start_matches(['v', 'V']).to_string();
+    let offer = Offer { version, notes: plain(v["body"].as_str().unwrap_or_default()), hash };
+    Some((a["browser_download_url"].as_str()?.into(), a["size"].as_u64()?, offer))
 }
 
 fn sha256(b: &[u8]) -> String {
@@ -66,25 +76,49 @@ fn fetch(url: &str, data: &Path) -> Option<Vec<u8>> {
     b
 }
 
-fn install(exe: &Path, data: &Path) -> Option<()> {
+/// Notes de version sans leur mise en forme, en quelques lignes.
+fn plain(notes: &str) -> String {
+    let lines = notes.lines().map(|l| {
+        let l = l.trim().replace(['*', '`', '#'], "");
+        l.strip_prefix("- ").map_or(l.trim().to_string(), |l| format!("• {}", l.trim()))
+    });
+    lines.filter(|l| !l.is_empty()).take(6).collect::<Vec<_>>().join("\n")
+}
+
+/// Télécharge et contrôle la dernière version, sans rien installer.
+fn prepare(exe: &Path, data: &Path) -> Option<()> {
     // L'adresse change à chaque fois pour ne pas relire une vieille réponse gardée en cache.
     let text = fetch(&format!("{LATEST}?t={}", crate::store::now()), data)?;
-    let (url, size, hash) = newer(&String::from_utf8(text).ok()?, env!("CARGO_PKG_VERSION"))?;
-    let bytes = fetch(&url, data).filter(|b| b.len() as u64 == size && sha256(b) == hash)?;
-
-    let (new, old) = (exe.with_extension("nouveau.exe"), exe.with_extension("ancien.exe"));
-    let done = fs::write(&new, bytes).is_ok() && starts(&new) && {
-        let _ = fs::remove_file(&old);
-        fs::rename(exe, &old).is_ok()
-            && (fs::rename(&new, exe).is_ok() || {
-                let _ = fs::rename(&old, exe);
-                false
-            })
-    };
-    if !done {
-        let _ = fs::remove_file(&new);
+    let (url, size, offer) = newer(&String::from_utf8(text).ok()?, env!("CARGO_PKG_VERSION"))?;
+    let new = exe.with_extension("nouveau.exe");
+    let good = |b: &Vec<u8>| b.len() as u64 == size && sha256(b) == offer.hash;
+    // Déjà téléchargée mais remise à plus tard : inutile de recommencer.
+    if !fs::read(&new).is_ok_and(|b| good(&b)) {
+        let bytes = fetch(&url, data).filter(good)?;
+        fs::write(&new, bytes).ok()?;
     }
-    done.then_some(())
+    if !starts(&new) {
+        let _ = fs::remove_file(&new);
+        return None;
+    }
+    *READY.lock().ok()? = Some(offer);
+    Some(())
+}
+
+/// Met la version prête en place ; en cas d'échec, celle qui tournait reste là.
+/// L'exécutable en cours est renommé, ce que Windows permet.
+pub fn install(exe: &Path) -> bool {
+    let Some(offer) = READY.lock().ok().and_then(|mut r| r.take()) else { return false };
+    let (new, old) = (exe.with_extension("nouveau.exe"), exe.with_extension("ancien.exe"));
+    if !fs::read(&new).is_ok_and(|b| sha256(&b) == offer.hash) {
+        return false;
+    }
+    let _ = fs::remove_file(&old);
+    fs::rename(exe, &old).is_ok()
+        && (fs::rename(&new, exe).is_ok() || {
+            let _ = fs::rename(&old, exe);
+            false
+        })
 }
 
 /// La nouvelle version démarre-t-elle sur ce PC ?
@@ -105,6 +139,34 @@ fn starts(exe: &Path) -> bool {
 mod tests {
     use super::*;
 
+    fn found(text: &str, current: &str) -> Option<(String, u64, String, String)> {
+        newer(text, current).map(|(u, n, o)| (u, n, o.version, o.hash))
+    }
+
+    #[test]
+    fn notes_de_version() {
+        assert_eq!(plain("## New\r\n\r\n- **Fast** tabs\n- `Ctrl+T`\n"), "New\n• Fast tabs\n• Ctrl+T");
+        assert_eq!(plain(&"x\n".repeat(20)).lines().count(), 6);
+    }
+
+    #[test]
+    fn installation_seulement_si_intacte() {
+        let d = std::env::temp_dir().join(format!("optimium-maj-{}", std::process::id()));
+        fs::create_dir_all(&d).unwrap();
+        let exe = d.join("Optimium.exe");
+        let offer = |b: &[u8]| Some(Offer { version: "9.0.0".into(), notes: String::new(), hash: sha256(b) });
+        fs::write(&exe, "ancienne").unwrap();
+        fs::write(exe.with_extension("nouveau.exe"), "abimee").unwrap();
+        *READY.lock().unwrap() = offer(b"nouvelle");
+        assert!(!install(&exe) && fs::read(&exe).unwrap() == b"ancienne");
+        fs::write(exe.with_extension("nouveau.exe"), "nouvelle").unwrap();
+        // Sans accord, rien ne bouge.
+        assert!(!install(&exe) && fs::read(&exe).unwrap() == b"ancienne");
+        *READY.lock().unwrap() = offer(b"nouvelle");
+        assert!(install(&exe) && fs::read(&exe).unwrap() == b"nouvelle");
+        fs::remove_dir_all(&d).unwrap();
+    }
+
     #[test]
     fn versions() {
         let j = |tag: &str, digest: &str| {
@@ -113,13 +175,13 @@ mod tests {
             )
         };
         let d = r#""sha256:AB""#;
-        assert_eq!(newer(&j("v0.10.0", d), "0.9.3"), Some(("u".into(), 3, "ab".into())));
-        assert_eq!(newer(&j("v1.2", d), "1.2.0"), None);
-        assert_eq!(newer(&j("v1.1.9", d), "1.2.0"), None);
-        assert_eq!(newer(&j("v2.0.0-beta", d), "1.2.0"), None);
+        assert_eq!(found(&j("v0.10.0", d), "0.9.3"), Some(("u".into(), 3, "0.10.0".into(), "ab".into())));
+        assert_eq!(found(&j("v1.2", d), "1.2.0"), None);
+        assert_eq!(found(&j("v1.1.9", d), "1.2.0"), None);
+        assert_eq!(found(&j("v2.0.0-beta", d), "1.2.0"), None);
         // Sans empreinte publiée, rien n'est installé.
-        assert_eq!(newer(&j("v2.0.0", "null"), "1.2.0"), None);
-        assert_eq!(newer(r#"{"message":"Not Found"}"#, "1.0.0"), None);
+        assert_eq!(found(&j("v2.0.0", "null"), "1.2.0"), None);
+        assert_eq!(found(r#"{"message":"Not Found"}"#, "1.0.0"), None);
     }
 
     #[test]

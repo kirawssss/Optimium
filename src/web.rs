@@ -11,7 +11,7 @@ use webview2_com::{Microsoft::Web::WebView2::Win32::*, *};
 use windows::{
     Win32::{
         Foundation::*,
-        System::Com::{IStream, STREAM_SEEK_SET},
+        System::Com::{IStream, STREAM_SEEK_SET, StructuredStorage::CreateStreamOnHGlobal},
         UI::{Input::KeyboardAndMouse::*, WindowsAndMessaging::IsWindow},
     },
     core::{BOOL, HSTRING, Interface, PCWSTR, PWSTR, Result, w},
@@ -75,7 +75,11 @@ pub fn navigate(w: &ICoreWebView2, url: &str) -> bool {
     unsafe { w.Navigate(&HSTRING::from(url)).is_ok() }
 }
 
-pub fn create(env: &ICoreWebView2Environment, id: u32, private: bool) {
+/// `futur` : la page est confiée au compositeur au lieu d'avoir sa propre fenêtre.
+pub fn create(env: &ICoreWebView2Environment, id: u32, private: bool, futur: bool) {
+    if futur {
+        return create_visual(env, id, private);
+    }
     let done = CreateCoreWebView2ControllerCompletedHandler::create(Box::new(move |r, c| {
         match (r, c) {
             (Ok(()), Some(c)) => {
@@ -102,6 +106,66 @@ pub fn create(env: &ICoreWebView2Environment, id: u32, private: bool) {
         if let Err(e) = r {
             post(Action::Fatal(e.to_string()));
         }
+    }
+}
+
+fn create_visual(env: &ICoreWebView2Environment, id: u32, private: bool) {
+    let done = CreateCoreWebView2CompositionControllerCompletedHandler::create(Box::new(move |r, c| {
+        let ready = r.and_then(|_| {
+            let v = c.ok_or(windows::core::Error::from(E_FAIL))?;
+            let c: ICoreWebView2Controller = v.cast()?;
+            unsafe {
+                listen(&c, id)?;
+                let mut t = 0i64;
+                v.add_CursorChanged(
+                    &CursorChangedEventHandler::create(Box::new(move |_, _| {
+                        if let Some(h) = window_of(id) {
+                            crate::state::at(h, crate::futur::cursor);
+                        }
+                        Ok(())
+                    })),
+                    &mut t,
+                )?;
+            }
+            Ok(c)
+        });
+        post(match ready {
+            Ok(c) => Action::Ready(id, c),
+            Err(e) => Action::Fatal(e.to_string()),
+        });
+        Ok(())
+    }));
+    unsafe {
+        let r = if private {
+            env.cast::<ICoreWebView2Environment10>().and_then(|e| {
+                let o = e.CreateCoreWebView2ControllerOptions()?;
+                o.SetIsInPrivateModeEnabled(true)?;
+                e.CreateCoreWebView2CompositionControllerWithOptions(cur(), &o, &done)
+            })
+        } else {
+            env.cast::<ICoreWebView2Environment3>().and_then(|e| e.CreateCoreWebView2CompositionController(cur(), &done))
+        };
+        if let Err(e) = r {
+            post(Action::Fatal(e.to_string()));
+        }
+    }
+}
+
+/// Photographie la page pour sa carte ; la réponse arrive même en cas d'échec.
+pub fn shot(c: &ICoreWebView2Controller, id: u32) {
+    let taken = unsafe {
+        CreateStreamOnHGlobal(HGLOBAL::default(), true).and_then(|s| {
+            let out = s.clone();
+            let done = CapturePreviewCompletedHandler::create(Box::new(move |r| {
+                let _ = out.Seek(0, STREAM_SEEK_SET, None);
+                post(Action::Shot(id, r.is_ok().then_some(out)));
+                Ok(())
+            }));
+            c.CoreWebView2()?.CapturePreview(COREWEBVIEW2_CAPTURE_PREVIEW_IMAGE_FORMAT_JPEG, &s, &done)
+        })
+    };
+    if taken.is_err() {
+        post(Action::Shot(id, None));
     }
 }
 
