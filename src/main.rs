@@ -232,9 +232,16 @@ pub fn set_fullscreen(on: bool) {
             let mut mi = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
             let _ = GetMonitorInfoW(MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST), &mut mi);
             let m = mi.rcMonitor;
+            // Windows prend un plein écran pour un jeu et bloque la barre des tâches. Masquée
+            // automatiquement, elle ne gêne pas : on la laisse venir quand la souris touche le bord.
+            let mut bar = APPBARDATA { cbSize: size_of::<APPBARDATA>() as u32, ..Default::default() };
+            if SHAppBarMessage(ABM_GETSTATE, &mut bar) as u32 & ABS_AUTOHIDE != 0 {
+                let _ = SetPropW(h, w!("NonRudeHWND"), Some(HANDLE(1 as _)));
+            }
             SetWindowLongPtrW(h, GWL_STYLE, (style & !WS_OVERLAPPEDWINDOW.0) as isize);
             let _ = SetWindowPos(h, Some(HWND_TOP), m.left, m.top, m.right - m.left, m.bottom - m.top, flags);
         } else if let Some(wp) = with(|a| a.fullscreen.take()).flatten() {
+            let _ = RemovePropW(h, w!("NonRudeHWND"));
             SetWindowLongPtrW(h, GWL_STYLE, (style | WS_OVERLAPPEDWINDOW.0) as isize);
             let _ = SetWindowPlacement(h, &wp);
             let _ = SetWindowPos(h, None, 0, 0, 0, 0, flags | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER);

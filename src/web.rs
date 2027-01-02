@@ -120,7 +120,7 @@ fn create_visual(env: &ICoreWebView2Environment, id: u32, private: bool) {
                 v.add_CursorChanged(
                     &CursorChangedEventHandler::create(Box::new(move |_, _| {
                         if let Some(h) = window_of(id) {
-                            crate::state::at(h, crate::futur::cursor);
+                            crate::state::at(h, crate::futur::cursor_changed);
                         }
                         Ok(())
                     })),

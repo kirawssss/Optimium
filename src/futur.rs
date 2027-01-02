@@ -18,7 +18,7 @@ use std::{
     collections::HashMap,
     time::{Duration, Instant},
 };
-use webview2_com::Microsoft::Web::WebView2::Win32::*;
+use webview2_com::{ExecuteScriptCompletedHandler, Microsoft::Web::WebView2::Win32::*};
 use windows::{
     UI::Composition::{Desktop::DesktopWindowTarget, *},
     Win32::{
@@ -27,7 +27,7 @@ use windows::{
         System::{Com::IStream, Threading::GetCurrentThreadId},
         UI::{Controls::*, Input::KeyboardAndMouse::*, WindowsAndMessaging::*},
     },
-    core::{HSTRING, Interface, Result, h},
+    core::{HSTRING, Interface, PCWSTR, Result, h},
 };
 
 /// Bande du haut des pages natives, où vit la capsule. Une page web, elle, prend toute la hauteur.
@@ -50,6 +50,7 @@ const GAP: f32 = 4.0;
 const SETTLE: usize = 71;
 const BLINK: usize = 72;
 const TUCK: usize = 73;
+const WONDER: usize = 75;
 const MS: u32 = 420;
 
 struct Bg {
@@ -125,6 +126,16 @@ struct Carry {
     moving: bool,
 }
 
+/// La page cache la souris, d'après le moteur. Il oublie pourtant d'annoncer le changement suivant :
+/// tant que la souris bouge, on demande donc à la page le curseur qu'elle veut.
+struct Ghost {
+    page: u32,
+    /// Curseur réellement voulu, 0 s'il est bien caché.
+    shown: u32,
+    asked: Option<Instant>,
+    moved: Instant,
+}
+
 pub struct Futur {
     pub st: std::rc::Rc<Stage>,
     _target: DesktopWindowTarget,
@@ -186,6 +197,7 @@ pub struct Futur {
     tints: HashMap<String, Option<u32>>,
     /// Page qui reçoit la souris tant qu'un bouton est tenu.
     held: Option<u32>,
+    ghost: Option<Ghost>,
     down: Option<(Instant, u32, (i32, i32))>,
     pub coach: Option<Instant>,
     pub intro: Option<Intro>,
@@ -351,6 +363,7 @@ impl Futur {
                 carry: None,
                 slide: None,
                 selecting: false,
+                ghost: None,
                 zones: vec![],
                 cells: vec![],
                 size: (0, 0),
@@ -1833,27 +1846,121 @@ fn forward(kind: u32, wp: WPARAM, x: i32, y: i32) -> bool {
     true
 }
 
+/// Page sous la souris, et place de la souris dans cette page.
+fn under_mouse(f: &Futur, a: &App) -> Option<(u32, ICoreWebView2Controller, POINT)> {
+    if a.hover != Hit::Page {
+        return None;
+    }
+    let mut p = POINT::default();
+    unsafe {
+        let _ = GetCursorPos(&mut p);
+        let _ = ScreenToClient(a.hwnd, &mut p);
+    }
+    let (id, c, r) = page_at(f, a, p.x, p.y)?;
+    let k = a.scale;
+    Some((id, c, POINT { x: p.x - (r.left * k).round() as i32, y: p.y - (r.top * k).round() as i32 }))
+}
+
+/// Le moteur annonce un nouveau curseur : lui seul compte alors.
+pub fn cursor_changed() {
+    scene(|f, _| {
+        if let Some(g) = &mut f.ghost {
+            g.shown = 0;
+        }
+    });
+    cursor();
+}
+
 pub fn cursor() -> bool {
     let c = scene(|f, a| {
-        if a.hover != Hit::Page {
+        let (id, c, _) = under_mouse(f, a)?;
+        let mut h = HCURSOR::default();
+        unsafe { c.cast::<ICoreWebView2CompositionController>().ok()?.Cursor(&mut h).ok()? };
+        if !h.is_invalid() {
+            f.ghost = None;
+            return Some(Some(h));
+        }
+        if f.ghost.as_ref().is_none_or(|g| g.page != id) {
+            f.ghost = Some(Ghost { page: id, shown: 0, asked: None, moved: Instant::now() });
+        }
+        Some(f.ghost.as_ref().and_then(|g| system_cursor(g.shown)))
+    });
+    let Some(Some(h)) = c else { return false };
+    unsafe { SetCursor(h) };
+    true
+}
+
+fn system_cursor(id: u32) -> Option<HCURSOR> {
+    if id == 0 { None } else { unsafe { LoadCursorW(None, PCWSTR(id as usize as _)).ok() } }
+}
+
+/// Demande à la page le curseur voulu sous la souris.
+fn wonder(hwnd: HWND, moved: bool) {
+    let ask = scene(|f, a| {
+        let (id, c, p) = under_mouse(f, a)?;
+        let g = f.ghost.as_mut().filter(|g| g.page == id)?;
+        if moved {
+            g.moved = Instant::now();
+        }
+        // Une seule question à la fois, sauf si la page ne répond plus.
+        if g.asked.is_some_and(|t| t.elapsed() < Duration::from_millis(500)) {
             return None;
         }
-        let mut p = POINT::default();
-        unsafe {
-            let _ = GetCursorPos(&mut p);
-            let _ = ScreenToClient(a.hwnd, &mut p);
-        }
-        page_at(f, a, p.x, p.y)?.1.cast::<ICoreWebView2CompositionController>().ok()
+        g.asked = Some(Instant::now());
+        Some((id, c, p))
     });
-    let Some(Some(c)) = c else { return false };
-    let mut h = HCURSOR::default();
+    let Some(Some((id, c, p))) = ask else { return };
+    let js = include_str!("web/curseur.js").replace("PX", &p.x.to_string()).replace("PY", &p.y.to_string());
     unsafe {
-        if c.Cursor(&mut h).is_err() {
-            return false;
-        }
-        SetCursor(Some(h));
+        let Ok(w) = c.CoreWebView2() else { return };
+        let done = ExecuteScriptCompletedHandler::create(Box::new(move |_, r| {
+            at(hwnd, || answer(hwnd, id, r.trim_matches('"')));
+            Ok(())
+        }));
+        let _ = w.ExecuteScript(&HSTRING::from(js), &done);
     }
-    true
+}
+
+fn answer(hwnd: HWND, id: u32, name: &str) {
+    let next = scene(|f, a| {
+        let over = a.hover == Hit::Page;
+        let g = f.ghost.as_mut().filter(|g| g.page == id)?;
+        g.asked = None;
+        let still = g.moved.elapsed();
+        g.shown = cursor_id(name, still);
+        if !over {
+            return None;
+        }
+        unsafe { SetCursor(system_cursor(g.shown)) };
+        // Les lecteurs vidéo cachent la souris après quelques secondes sans mouvement.
+        (still < Duration::from_secs(6)).then_some(if still < Duration::from_millis(300) { 60 } else { 400 })
+    });
+    if let Some(Some(ms)) = next {
+        unsafe { SetTimer(Some(hwnd), WONDER, ms, None) };
+    }
+}
+
+/// Curseur de Windows pour un nom CSS, 0 pour aucun. `?` : cadre d'un autre site, illisible ;
+/// la souris s'y montre alors tant qu'elle vient de bouger.
+fn cursor_id(name: &str, still: Duration) -> u32 {
+    let id = match name {
+        "none" => return 0,
+        "?" if still > Duration::from_secs(3) => return 0,
+        "pointer" => IDC_HAND,
+        "text" | "vertical-text" => IDC_IBEAM,
+        "wait" => IDC_WAIT,
+        "progress" => IDC_APPSTARTING,
+        "help" => IDC_HELP,
+        "crosshair" | "cell" => IDC_CROSS,
+        "move" | "all-scroll" => IDC_SIZEALL,
+        "not-allowed" | "no-drop" => IDC_NO,
+        "ew-resize" | "e-resize" | "w-resize" | "col-resize" => IDC_SIZEWE,
+        "ns-resize" | "n-resize" | "s-resize" | "row-resize" => IDC_SIZENS,
+        "nwse-resize" | "nw-resize" | "se-resize" => IDC_SIZENWSE,
+        "nesw-resize" | "ne-resize" | "sw-resize" => IDC_SIZENESW,
+        _ => IDC_ARROW,
+    };
+    id.0 as usize as u32
 }
 
 /// La souris est-elle sur la page ? Le glisser-déposer en a besoin.
@@ -1988,6 +2095,11 @@ pub fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> Option<LRESULT> {
                 tuck_now();
                 done
             }
+            WM_TIMER if wp.0 == WONDER => {
+                let _ = KillTimer(Some(hwnd), WONDER);
+                wonder(hwnd, false);
+                done
+            }
             WM_TIMER if wp.0 == BLINK => {
                 scene(|f, a| {
                     if f.is_field(a) && f.sel.0 == f.sel.1 {
@@ -2023,6 +2135,9 @@ pub fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> Option<LRESULT> {
                 crate::track(hwnd, TME_LEAVE);
                 if h == Hit::Page || scene(|f, _| f.held.is_some()) == Some(true) {
                     forward(msg, wp, x, y);
+                    if scene(|f, _| f.ghost.is_some()) == Some(true) {
+                        wonder(hwnd, true);
+                    }
                 } else if old == Some(Hit::Page) {
                     forward(WM_MOUSELEAVE, wp, x, y);
                 }
@@ -2518,6 +2633,15 @@ pub fn blink(on: bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn curseur_voulu_par_la_page() {
+        let (now, late) = (Duration::ZERO, Duration::from_secs(4));
+        assert_eq!(cursor_id("none", now), 0);
+        assert_eq!(cursor_id("auto", late), 32512);
+        assert_eq!(cursor_id("pointer", now), 32649);
+        assert_eq!((cursor_id("?", now), cursor_id("?", late)), (32512, 0));
+    }
 
     #[test]
     fn parcours_au_clavier() {
