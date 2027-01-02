@@ -776,7 +776,7 @@ impl Painter {
         }
         for (i, g) in app.sugg.iter().enumerate() {
             let y = 4.0 + i as f32 * row;
-            if app.lit() == Some(i) {
+            if app.lit() == Some(i) || app.over == Some(i) {
                 self.fill(rect(4.0, y, w - 4.0, y + row), 7.0, p.hover);
             }
             if let Some((_, glyph)) = g.cmd {

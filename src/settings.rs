@@ -30,6 +30,7 @@ pub enum Opt {
     Restore,
     Update,
     Top,
+    RecentTabs,
     Default,
     Import,
     ImportPasswords,
@@ -89,6 +90,7 @@ pub fn rows(s: &Shared, words: &[String]) -> Vec<Row> {
                 (Opt::Import, t(T::Import), Action),
                 (Opt::Engine, t(T::Engine), Text(engine.into())),
                 (Opt::Restore, t(T::Restore), Toggle(c.restore)),
+                (Opt::RecentTabs, t(T::RecentTabs), Toggle(c.recent_tabs)),
                 (Opt::Sleep, t(T::SleepTabs), Text(minutes(c.sleep_minutes))),
                 (Opt::Update, t(T::AutoUpdate), Toggle(c.updates)),
                 (Opt::Extensions, t(T::ExtFolder), Action),
@@ -142,6 +144,7 @@ pub fn click(opt: Opt) {
     match opt {
         Opt::Restore => set("restore_tabs", json!(!c.restore)),
         Opt::Update => set("auto_update", json!(!c.updates)),
+        Opt::RecentTabs => set("recent_tabs", json!(!c.recent_tabs)),
         Opt::Top => set("top_sites", json!(!c.top)),
         Opt::SavePasswords => set("save_passwords", json!(!c.passwords)),
         Opt::Fill => set("autofill", json!(!c.fill)),

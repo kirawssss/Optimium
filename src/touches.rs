@@ -6,13 +6,18 @@ use crate::{
     state::*,
     store::{self, Suggestion},
 };
-use windows::Win32::UI::Input::KeyboardAndMouse::GetKeyNameTextW;
+use windows::{
+    Win32::UI::{Input::KeyboardAndMouse::GetKeyNameTextW, WindowsAndMessaging::SetWindowTextW},
+    core::w,
+};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Cmd {
     Update,
     Space,
     Find,
+    Links,
+    Tabs,
     Print,
     Side,
     Mute,
@@ -49,6 +54,8 @@ pub fn all(a: &App, s: &Shared) -> Vec<Item> {
     add(s.updated, Cmd::Update, "\u{E777}", T::Update, String::new());
     add(a.futur, Cmd::Space, "\u{F0E2}", T::AllPages, keys(false, 'T'));
     add(page, Cmd::Find, "\u{E721}", T::Find, keys(false, 'F'));
+    add(page, Cmd::Links, "\u{E71B}", T::OpenLink, "F8".into());
+    add(true, Cmd::Tabs, "\u{E8A7}", T::SearchTabs, keys(true, 'A'));
     add(page, Cmd::Print, "\u{E749}", T::Print, keys(false, 'P'));
     add(a.futur && page && futur::previous(a).is_some(), Cmd::Side, "\u{F57E}", T::SideBySide, keys(true, 'D'));
     let muted = tab.is_some_and(|t| t.muted);
@@ -79,6 +86,8 @@ pub fn act(c: Cmd) {
         Cmd::Space => Action::New(None),
         Cmd::Find => Action::Find,
         Cmd::Print => Action::Print,
+        Cmd::Links => Action::Links,
+        Cmd::Tabs => Action::Recent,
         Cmd::Side => return futur::side(),
         Cmd::Mute => match with(|a| a.current().filter(|t| t.shows_page()).map(|t| t.id)).flatten() {
             Some(id) => Action::Mute(id),
@@ -144,12 +153,15 @@ pub fn rows(futur: bool, words: &[String]) -> Vec<Row> {
         (T::RemoveSuggestion, format!("{maj}+{del}")),
         (T::OpenNewTab, "Alt+\u{21B5}".into()),
         (if futur { T::AllPages } else { T::NewTab }, keys(false, 'T')),
+        (T::SearchTabs, keys(true, 'A')),
         (T::SwitchTab, format!("{}   {}", combo(false, "Tab"), combo(false, "1\u{2026}9"))),
         (T::Close, keys(false, 'W')),
         (T::Reopen, keys(true, 'T')),
         (T::MoveLeft, combo(true, &up)),
         (T::MoveRight, combo(true, &down)),
         (T::Mute, keys(false, 'M')),
+        (T::OpenLink, "F8   Alt+G".into()),
+        (T::CopyAddress, keys(true, 'L')),
         (T::Find, keys(false, 'F')),
         (T::Print, keys(false, 'P')),
         (T::AddFavorite, keys(false, 'D')),
@@ -159,6 +171,7 @@ pub fn rows(futur: bool, words: &[String]) -> Vec<Row> {
         (T::Downloads, keys(false, 'J')),
         (T::NewWindow, keys(false, 'N')),
         (T::PrivateWindow, keys(true, 'N')),
+        (T::UndoDelete, keys(false, 'Z')),
         (T::ClearData, combo(true, &del)),
         (T::Settings, keys(false, ',')),
         (T::Shortcuts, "F1".into()),
@@ -166,8 +179,6 @@ pub fn rows(futur: bool, words: &[String]) -> Vec<Row> {
     if futur {
         v.retain(|x| x.0 != T::ShowBar);
         v.insert(5, (T::SideBySide, keys(true, 'D')));
-    } else {
-        v.insert(5, (T::AllPages, keys(true, 'A')));
     }
     let title = t(T::Shortcuts);
     v.retain(|x| words.is_empty() || store::matches(words, title, t(x.0)));
@@ -187,6 +198,11 @@ pub fn show(tries: u8) {
             post(Action::ShowKeys(tries - 1));
         }
         return;
+    }
+    // Un filtre déjà tapé dans les réglages cacherait l'aide-mémoire.
+    if let Some(e) = with(|a| a.search) {
+        let _ = unsafe { SetWindowTextW(e, w!("")) };
+        panel::refresh(true);
     }
     with(|a| {
         let y = a.page.as_ref().and_then(|p| {
@@ -217,7 +233,7 @@ mod tests {
     #[test]
     fn aide_memoire() {
         let (c, f) = (rows(false, &[]).len(), rows(true, &[]).len());
-        assert_eq!((c, f), (25, 24));
+        assert_eq!((c, f), (28, 28));
         assert_eq!(rows(true, &store::words("zzzz")).len(), 0);
         assert!(name(0x53).chars().count() > 1);
     }

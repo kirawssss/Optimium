@@ -27,9 +27,17 @@ fn replace(path: &Path, text: &str) -> bool {
 
 /// Minuscules sans accents, pour chercher « ete » et trouver « Été ».
 pub fn fold(s: &str) -> String {
-    s.chars()
-        .flat_map(char::to_lowercase)
-        .map(|c| match c {
+    let mut out = String::with_capacity(s.len());
+    fold_into(s, &mut out);
+    out
+}
+fn fold_into(s: &str, out: &mut String) {
+    for c in s.chars() {
+        if c.is_ascii() {
+            out.push(c.to_ascii_lowercase());
+            continue;
+        }
+        out.extend(c.to_lowercase().map(|c| match c {
             'à' | 'â' | 'ä' | 'á' | 'ã' => 'a',
             'é' | 'è' | 'ê' | 'ë' => 'e',
             'î' | 'ï' | 'í' => 'i',
@@ -38,8 +46,8 @@ pub fn fold(s: &str) -> String {
             'ç' => 'c',
             'ñ' => 'n',
             c => c,
-        })
-        .collect()
+        }));
+    }
 }
 
 pub fn bare_host(url: &str) -> &str {
@@ -146,6 +154,14 @@ impl History {
         self.rewrite();
     }
 
+    /// Remet une page supprimée, sauf si elle a été revisitée entre-temps.
+    pub fn put_back(&mut self, e: Entry) {
+        if !self.items.iter().any(|x| x.url == e.url) {
+            self.items.push(e);
+            self.sort_and_save();
+        }
+    }
+
     pub fn clear(&mut self) {
         self.items.clear();
         let _ = std::fs::remove_file(&self.path);
@@ -180,16 +196,22 @@ pub fn words(q: &str) -> Vec<String> {
     fold(q).split_whitespace().map(str::to_string).collect()
 }
 
+/// Cherche à chaque lettre tapée dans tout l'historique : rien n'est copié avant de connaître les meilleurs.
 pub fn suggest(q: &str, h: &History, favs: &[Fav], max: usize) -> Vec<Suggestion> {
     let w = words(q);
     if w.is_empty() {
         return vec![];
     }
     let t = now();
-    let mut all: Vec<(f64, Suggestion)> = vec![];
-    let mut add = |url: &str, title: &str, visits: u32, last: u64, fav: bool| {
-        if !matches(&w, url, title) {
-            return;
+    let mut buf = String::new();
+    let mut score = |url: &str, title: &str, visits: u32, last: u64, fav: bool| {
+        buf.clear();
+        fold_into(url, &mut buf);
+        buf.push(' ');
+        let at = buf.len();
+        fold_into(title, &mut buf);
+        if !w.iter().all(|w| buf.contains(w.as_str())) {
+            return None;
         }
         let days = t.saturating_sub(last) as f64 / 86400.0;
         let mut s = (1.0 + visits as f64).ln() / (1.0 + days / 14.0) + if fav { 1.5 } else { 0.0 };
@@ -199,20 +221,34 @@ pub fn suggest(q: &str, h: &History, favs: &[Fav], max: usize) -> Vec<Suggestion
             if url.splitn(4, '/').nth(3).is_none_or(str::is_empty) {
                 s += 2.0;
             }
-        } else if fold(title).split(|c: char| !c.is_alphanumeric()).any(|x| x.starts_with(&w[0])) {
+        } else if buf[at..].split(|c: char| !c.is_alphanumeric()).any(|x| x.starts_with(&w[0])) {
             s += 2.0;
         }
-        all.push((s, Suggestion { url: url.into(), title: title.into(), fav, ..Default::default() }));
+        Some(s)
     };
+    let mut best: Vec<(f64, &str, &str, bool)> = vec![];
+    let mut keep = |s: f64, url, title, fav| {
+        let at = best.partition_point(|b| b.0 >= s);
+        if at < max {
+            best.truncate(max - 1);
+            best.insert(at, (s, url, title, fav));
+        }
+    };
+    let mut known: std::collections::HashMap<&str, (u32, u64)> = favs.iter().map(|f| (f.url.as_str(), (0, 0))).collect();
+    for e in h.items.iter().rev() {
+        if let Some(k) = known.get_mut(e.url.as_str()) {
+            *k = (e.visits, e.last);
+        } else if let Some(s) = score(&e.url, &e.title, e.visits, e.last, false) {
+            keep(s, &e.url, &e.title, false);
+        }
+    }
     for f in favs {
-        let e = h.items.iter().rfind(|e| e.url == f.url);
-        add(&f.url, &f.title, e.map_or(0, |e| e.visits), e.map_or(0, |e| e.last), true);
+        let (visits, last) = known[f.url.as_str()];
+        if let Some(s) = score(&f.url, &f.title, visits, last, true) {
+            keep(s, &f.url, &f.title, true);
+        }
     }
-    for e in h.items.iter().rev().filter(|e| !favs.iter().any(|f| f.url == e.url)) {
-        add(&e.url, &e.title, e.visits, e.last, false);
-    }
-    all.sort_by(|a, b| b.0.total_cmp(&a.0));
-    all.into_iter().take(max).map(|x| x.1).collect()
+    best.into_iter().map(|(_, url, title, fav)| Suggestion { url: url.into(), title: title.into(), fav, ..Default::default() }).collect()
 }
 
 /// Complète « you » en « youtube.com » : renvoie (texte affiché, adresse à ouvrir).
@@ -381,6 +417,21 @@ mod tests {
         let p = std::env::temp_dir().join(format!("optimium-{}-{n}", std::process::id()));
         let _ = std::fs::remove_file(&p);
         p
+    }
+
+    #[test]
+    #[ignore = "mesure"]
+    fn vitesse_des_propositions() {
+        let items = (0..20_000).map(|i| Entry { url: format!("https://www.site{}.fr/une/page/assez/longue/{i}?q=abc", i % 900), title: format!("Une page visitée numéro {i}, avec un titre ordinaire"), visits: 2, last: now() }).collect();
+        let h = History { path: PathBuf::new(), items };
+        let favs: Vec<Fav> = (0..100).map(|i| Fav { url: format!("https://www.site{i}.fr/"), title: "Favori".into(), width: 0.0 }).collect();
+        for q in ["a", "site", "page longue", "zzz"] {
+            let d = std::time::Instant::now();
+            for _ in 0..10 {
+                std::hint::black_box(suggest(q, &h, &favs, 6));
+            }
+            println!("{q} : {:.1} ms", d.elapsed().as_secs_f64() * 100.0);
+        }
     }
 
     #[test]

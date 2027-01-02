@@ -111,6 +111,11 @@ pub enum T {
     AddFavorite,
     PickSuggestion,
     RemoveSuggestion,
+    RecentTabs,
+    OpenLink,
+    SearchTabs,
+    CopyAddress,
+    UndoDelete,
 }
 
 type Table = (&'static str, Vec<&'static str>);
@@ -215,7 +220,7 @@ mod tests {
 
     #[test]
     fn langues_completes() {
-        let n = T::RemoveSuggestion as usize + 1;
+        let n = T::UndoDelete as usize + 1;
         let all: Vec<Table> = tables().collect();
         assert_eq!(all.len(), 31);
         assert_eq!(all[0].0, "en");

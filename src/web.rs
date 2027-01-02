@@ -392,6 +392,14 @@ pub fn find(w: &ICoreWebView2) -> Result<()> {
     }
 }
 
+/// Étiquettes à taper sur les liens visibles. Le script n'existe dans la page que le temps de s'en servir.
+pub fn links(w: &ICoreWebView2) {
+    let js = HSTRING::from(include_str!("web/liens.js"));
+    unsafe {
+        let _ = w.ExecuteScript(&js, &ExecuteScriptCompletedHandler::create(Box::new(|_, _| Ok(()))));
+    }
+}
+
 pub fn print(w: &ICoreWebView2) {
     unsafe {
         let _ = w.cast::<ICoreWebView2_16>().and_then(|w| w.ShowPrintUI(COREWEBVIEW2_PRINT_DIALOG_KIND_BROWSER));

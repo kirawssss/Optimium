@@ -1,5 +1,5 @@
 //! Onglets : ouverture, fermeture, veille, déplacement entre fenêtres et session.
-use crate::{config, futur, layout, panel, show_address, state::*, store, ui::*, web};
+use crate::{config, futur, layout, panel, show_address, show_tab, state::*, store, ui::*, web};
 use std::time::{Duration, Instant};
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
 use windows::Win32::{
@@ -36,12 +36,14 @@ pub fn activate(id: u32) {
         let old = if prev == id { None } else { a.tab(prev) };
         let old = old.and_then(|t| {
             t.last_used = Instant::now();
+            t.seen = Some(t.last_used);
             t.ctrl.clone()
         });
         a.active = id;
         a.last_opened = 0;
         let t = a.current()?;
         t.last_used = Instant::now();
+        t.seen = Some(t.last_used);
         t.sleeping = false;
         // Onglet restauré : sa page n'est chargée qu'au moment où on le regarde.
         let load = t.shows_page() && t.ctrl.is_none() && !t.creating && t.pending.is_none() && t.opener.is_none();
@@ -59,6 +61,10 @@ pub fn activate(id: u32) {
         crate::set_fullscreen(false);
     }
     unsafe {
+        // Le filtre d'une page native ne doit pas cacher les lignes de la suivante.
+        if let Some(e) = with(|a| a.search) {
+            let _ = SetWindowTextW(e, windows::core::w!(""));
+        }
         panel::refresh(false);
         if futur::on() {
             // La page quittée reste vivante le temps du mouvement : c'est la scène qui la figera.
@@ -212,6 +218,89 @@ pub fn record(id: u32, with_title: bool) {
     });
     if let Some(Some((url, title, new))) = v {
         sh(|s| s.history.visit(&url, &title, new));
+    }
+}
+
+/// Ctrl+Tab en cours : l'ordre reste figé tant que Ctrl est tenu.
+pub struct Hold {
+    from: u32,
+    list: Vec<store::Suggestion>,
+    at: usize,
+    start: Instant,
+    shown: bool,
+}
+pub const TIMER_HOLD: usize = 74;
+
+/// Un appui bref revient à la dernière page vue ; Ctrl tenu, chaque Tab avance d'une page.
+pub fn turn(d: i32) {
+    if !sh(|s| s.config.recent_tabs) {
+        return post(Action::Step(d));
+    }
+    let fresh = with(|a| a.hold.is_none()) == Some(true);
+    if fresh {
+        let Some((from, mut list)) = with(|a| {
+            let g = |t: &Tab| store::Suggestion { url: t.url.clone(), title: t.label().into(), tab: Some(t.id), ..Default::default() };
+            let mut l: Vec<&Tab> = a.tabs.iter().filter(|t| t.id != a.active && !t.url.is_empty()).collect();
+            l.sort_by(|x, y| y.seen.cmp(&x.seen));
+            (a.active, a.tabs.iter().filter(|t| t.id == a.active).chain(l).map(g).collect::<Vec<_>>())
+        }) else {
+            return;
+        };
+        if list.len() < 2 {
+            return;
+        }
+        // La liste montre neuf pages ; au-delà, la recherche d'onglets est plus rapide.
+        list.truncate(9);
+        with(|a| a.hold = Some(Hold { from, list, at: 0, start: Instant::now(), shown: false }));
+        unsafe {
+            SetTimer(Some(cur()), TIMER_HOLD, 15, None);
+        }
+    }
+    let shown = with(|a| {
+        let h = a.hold.as_mut()?;
+        h.at = (h.at as i32 + d).rem_euclid(h.list.len() as i32) as usize;
+        let (at, shown) = (h.at, h.shown);
+        if shown {
+            a.picked = Some(at);
+        }
+        Some(shown)
+    });
+    if shown == Some(Some(true)) {
+        panel::show();
+    }
+}
+
+/// Surveille Ctrl pendant un parcours ; la liste n'apparaît que si on prend son temps.
+pub fn hold_tick() {
+    let held = unsafe { GetAsyncKeyState(VK_CONTROL.0 as i32) < 0 };
+    if held {
+        let show = with(|a| {
+            let full = a.fullscreen.is_some();
+            let h = a.hold.as_mut().filter(|h| !h.shown && !full && h.start.elapsed() > Duration::from_millis(160))?;
+            h.shown = true;
+            (a.sugg, a.picked, a.completion, a.tabs_only) = (h.list.clone(), Some(h.at), None, false);
+            a.typed = crate::text_of(a.edit);
+            Some(())
+        });
+        if show.flatten().is_some() {
+            futur::raise();
+            panel::show();
+        }
+        return;
+    }
+    unsafe {
+        let _ = KillTimer(Some(cur()), TIMER_HOLD);
+    }
+    let Some(Some(h)) = with(|a| a.hold.take().filter(|h| h.from == a.active)) else { return };
+    if h.shown {
+        post(Action::SuggestHide);
+        if futur::on() {
+            futur::close_field();
+        }
+    }
+    if let Some(id) = h.list[h.at].tab.filter(|id| *id != h.from) {
+        // Partir d'un onglet vide ne le laisse pas derrière soi.
+        show_tab(id);
     }
 }
 

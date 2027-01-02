@@ -48,11 +48,19 @@ pub enum Action {
     ToggleFullscreen,
     ClearData,
     Step(i32),
+    /// Ctrl+Tab : onglet suivant dans l'ordre des dernières visites, validé en relâchant Ctrl.
+    Turn(i32),
+    /// Étiquettes sur les liens de la page.
+    Links,
+    CopyUrl,
+    Undo,
     Nth(usize),
     Reopen,
     Go(String),
     /// Comme `Go`, dans un nouvel onglet.
     GoNew(String),
+    /// Suggestion choisie au moment d'Entrée ; le booléen demande un nouvel onglet.
+    Take(Box<store::Suggestion>, bool),
     Open(String),
     /// Onglet à sortir dans une nouvelle fenêtre, avec le point saisi dans l'onglet.
     Detach(u32, f32),
@@ -144,6 +152,8 @@ pub struct Tab {
     pub forward: bool,
     pub sleeping: bool,
     pub last_used: Instant,
+    /// Dernière fois que l'onglet a été regardé ; rien s'il attend encore à l'arrière-plan.
+    pub seen: Option<Instant>,
     pub zoom: f64,
     pub pinned: bool,
     pub sound: bool,
@@ -169,6 +179,7 @@ impl Tab {
             forward: false,
             sleeping: false,
             last_used: Instant::now(),
+            seen: None,
             zoom: 1.0,
             pinned: false,
             sound: false,
@@ -236,8 +247,28 @@ pub struct Shared {
     pub to_clear: Option<COREWEBVIEW2_BROWSING_DATA_KINDS>,
     pub lost: Vec<Instant>,
     pub restart: bool,
+    /// Lignes supprimées des listes, pour Ctrl+Z.
+    pub undo: Vec<Gone>,
+}
+
+pub enum Gone {
+    Fav(usize, store::Fav),
+    Entry(store::Entry),
 }
 impl Shared {
+    /// Retire une page de l'historique en gardant de quoi la remettre.
+    pub fn forget(&mut self, url: &str) {
+        if let Some(e) = self.history.items.iter().find(|e| e.url == url).cloned() {
+            self.keep(Gone::Entry(e));
+            self.history.remove(url);
+        }
+    }
+    pub fn keep(&mut self, g: Gone) {
+        if self.undo.len() >= 30 {
+            self.undo.remove(0);
+        }
+        self.undo.push(g);
+    }
     pub fn layout(&self, a: &App) -> Layout {
         let w = crate::client(a.hwnd).right as f32 / a.scale;
         let favs: Vec<f32> = if self.show_bar { self.favs.iter().map(|f| f.width).collect() } else { vec![] };
@@ -302,6 +333,11 @@ pub struct App {
     pub sugg: Vec<store::Suggestion>,
     pub picked: Option<usize>,
     pub typed: String,
+    /// Ligne survolée par la souris dans la liste classique ; elle n'est pas choisie pour autant.
+    pub over: Option<usize>,
+    /// La barre ne cherche que parmi les onglets ouverts.
+    pub tabs_only: bool,
+    pub hold: Option<crate::tabs::Hold>,
     pub completion: Option<(String, String)>,
     pub drag: Option<Drag>,
     /// La fenêtre est déplacée par son unique onglet : elle peut être déposée dans une autre.
@@ -328,6 +364,9 @@ impl App {
     /// Suggestion mise en valeur : celle qu'on a choisie, sinon celle que la saisie complète déjà.
     pub fn lit(&self) -> Option<usize> {
         self.picked.or_else(|| {
+            if self.tabs_only {
+                return (!self.sugg.is_empty()).then_some(0);
+            }
             let c = self.completion.as_ref()?;
             self.sugg.iter().position(|g| g.cmd.is_none() && g.url == c.1)
         })

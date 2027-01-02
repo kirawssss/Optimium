@@ -97,6 +97,11 @@ Keyboard shortcuts
 Add page to favorites
 Choose a suggestion
 Remove a suggestion
+Ctrl+Tab follows most recent order
+Open a link from the keyboard
+Search open tabs
+Copy page address
+Undo a deletion
 
 [fr]
 Nouvel onglet
@@ -197,6 +202,11 @@ Raccourcis clavier
 Ajouter la page aux favoris
 Choisir une suggestion
 Retirer une suggestion
+Ctrl+Tab suit l'ordre des dernières visites
+Ouvrir un lien au clavier
+Chercher un onglet ouvert
+Copier l'adresse de la page
+Annuler une suppression
 
 [es]
 Nueva pestaña
@@ -297,6 +307,11 @@ Atajos de teclado
 Añadir la página a favoritos
 Elegir una sugerencia
 Quitar una sugerencia
+Ctrl+Tab sigue el orden de uso reciente
+Abrir un enlace con el teclado
+Buscar en las pestañas abiertas
+Copiar la dirección de la página
+Deshacer una eliminación
 
 [pt-BR]
 Nova guia
@@ -397,6 +412,11 @@ Atalhos do teclado
 Adicionar a página aos favoritos
 Escolher uma sugestão
 Remover uma sugestão
+Ctrl+Tab segue a ordem de uso recente
+Abrir um link pelo teclado
+Pesquisar guias abertas
+Copiar o endereço da página
+Desfazer uma exclusão
 
 [pt-PT]
 Novo separador
@@ -497,6 +517,11 @@ Atalhos de teclado
 Adicionar a página aos favoritos
 Escolher uma sugestão
 Remover uma sugestão
+Ctrl+Tab segue a ordem de utilização recente
+Abrir uma ligação com o teclado
+Procurar separadores abertos
+Copiar o endereço da página
+Anular uma eliminação
 
 [de]
 Neuer Tab
@@ -597,6 +622,11 @@ Tastenkürzel
 Seite zu Favoriten hinzufügen
 Vorschlag auswählen
 Vorschlag entfernen
+Strg+Tab folgt der letzten Nutzung
+Link per Tastatur öffnen
+Offene Tabs durchsuchen
+Seitenadresse kopieren
+Löschen rückgängig machen
 
 [it]
 Nuova scheda
@@ -697,6 +727,11 @@ Scorciatoie da tastiera
 Aggiungi la pagina ai preferiti
 Scegli un suggerimento
 Rimuovi un suggerimento
+Ctrl+Tab segue l'ordine di uso recente
+Apri un link dalla tastiera
+Cerca tra le schede aperte
+Copia l'indirizzo della pagina
+Annulla un'eliminazione
 
 [nl]
 Nieuw tabblad
@@ -797,6 +832,11 @@ Sneltoetsen
 Pagina toevoegen aan favorieten
 Een suggestie kiezen
 Een suggestie verwijderen
+Ctrl+Tab volgt recent gebruik
+Een link openen met het toetsenbord
+Open tabbladen doorzoeken
+Paginaadres kopiëren
+Verwijderen ongedaan maken
 
 [pl]
 Nowa karta
@@ -897,6 +937,11 @@ Skróty klawiszowe
 Dodaj stronę do ulubionych
 Wybierz podpowiedź
 Usuń podpowiedź
+Ctrl+Tab według ostatniego użycia
+Otwórz link z klawiatury
+Szukaj w otwartych kartach
+Kopiuj adres strony
+Cofnij usunięcie
 
 [cs]
 Nová karta
@@ -997,6 +1042,11 @@ Klávesové zkratky
 Přidat stránku k oblíbeným
 Vybrat návrh
 Odebrat návrh
+Ctrl+Tab podle posledního použití
+Otevřít odkaz klávesnicí
+Hledat v otevřených panelech
+Kopírovat adresu stránky
+Vrátit smazání
 
 [sk]
 Nová karta
@@ -1097,6 +1147,11 @@ Klávesové skratky
 Pridať stránku medzi obľúbené
 Vybrať návrh
 Odstrániť návrh
+Ctrl+Tab podľa posledného použitia
+Otvoriť odkaz klávesnicou
+Hľadať na otvorených kartách
+Kopírovať adresu stránky
+Vrátiť odstránenie
 
 [hu]
 Új lap
@@ -1197,6 +1252,11 @@ Billentyűparancsok
 Oldal hozzáadása a kedvencekhez
 Javaslat kiválasztása
 Javaslat eltávolítása
+A Ctrl+Tab a legutóbbi használatot követi
+Hivatkozás megnyitása billentyűzettel
+Keresés a megnyitott lapokon
+Oldal címének másolása
+Törlés visszavonása
 
 [ro]
 Filă nouă
@@ -1297,6 +1357,11 @@ Comenzi rapide de la tastatură
 Adaugă pagina la favorite
 Alege o sugestie
 Elimină o sugestie
+Ctrl+Tab urmează ordinea utilizării recente
+Deschide un link de la tastatură
+Caută în filele deschise
+Copiază adresa paginii
+Anulează o ștergere
 
 [sv]
 Ny flik
@@ -1397,6 +1462,11 @@ Kortkommandon
 Lägg till sidan i favoriter
 Välj ett förslag
 Ta bort ett förslag
+Ctrl+Tabb följer senaste användning
+Öppna en länk med tangentbordet
+Sök bland öppna flikar
+Kopiera sidans adress
+Ångra en borttagning
 
 [da]
 Ny fane
@@ -1497,6 +1567,11 @@ Tastaturgenveje
 Føj siden til favoritter
 Vælg et forslag
 Fjern et forslag
+Ctrl+Tab følger seneste brug
+Åbn et link med tastaturet
+Søg i åbne faner
+Kopiér sidens adresse
+Fortryd en sletning
 
 [nb]
 Ny fane
@@ -1597,6 +1672,11 @@ Hurtigtaster
 Legg til siden i favoritter
 Velg et forslag
 Fjern et forslag
+Ctrl+Tab følger siste bruk
+Åpne en lenke med tastaturet
+Søk i åpne faner
+Kopier sidens adresse
+Angre en sletting
 
 [fi]
 Uusi välilehti
@@ -1697,6 +1777,11 @@ Pikanäppäimet
 Lisää sivu suosikkeihin
 Valitse ehdotus
 Poista ehdotus
+Ctrl+Sarkain seuraa viimeisintä käyttöä
+Avaa linkki näppäimistöllä
+Hae avoimista välilehdistä
+Kopioi sivun osoite
+Kumoa poisto
 
 [el]
 Νέα καρτέλα
@@ -1797,6 +1882,11 @@ Cookie και δεδομένα ιστότοπων
 Προσθήκη της σελίδας στα αγαπημένα
 Επιλογή πρότασης
 Κατάργηση πρότασης
+Το Ctrl+Tab ακολουθεί την πρόσφατη χρήση
+Άνοιγμα συνδέσμου με το πληκτρολόγιο
+Αναζήτηση στις ανοιχτές καρτέλες
+Αντιγραφή διεύθυνσης σελίδας
+Αναίρεση διαγραφής
 
 [tr]
 Yeni sekme
@@ -1897,6 +1987,11 @@ Klavye kısayolları
 Sayfayı sık kullanılanlara ekle
 Öneri seç
 Öneriyi kaldır
+Ctrl+Sekme son kullanım sırasını izler
+Klavyeyle bağlantı aç
+Açık sekmelerde ara
+Sayfa adresini kopyala
+Silmeyi geri al
 
 [ru]
 Новая вкладка
@@ -1997,6 +2092,11 @@ Ctrl Shift
 Добавить страницу в избранное
 Выбрать подсказку
 Удалить подсказку
+Ctrl+Tab в порядке недавнего использования
+Открыть ссылку с клавиатуры
+Поиск по открытым вкладкам
+Копировать адрес страницы
+Отменить удаление
 
 [uk]
 Нова вкладка
@@ -2097,6 +2197,11 @@ Ctrl Shift
 Додати сторінку до вибраного
 Вибрати підказку
 Вилучити підказку
+Ctrl+Tab за порядком останнього використання
+Відкрити посилання з клавіатури
+Пошук у відкритих вкладках
+Копіювати адресу сторінки
+Скасувати видалення
 
 [ar]
 علامة تبويب جديدة
@@ -2197,6 +2302,11 @@ Ctrl Shift
 إضافة الصفحة إلى المفضلة
 اختيار اقتراح
 إزالة اقتراح
+يتبع Ctrl+Tab ترتيب الاستخدام الأخير
+فتح رابط من لوحة المفاتيح
+البحث في علامات التبويب المفتوحة
+نسخ عنوان الصفحة
+التراجع عن الحذف
 
 [he]
 כרטיסייה חדשה
@@ -2297,6 +2407,11 @@ Ctrl Shift
 הוספת הדף למועדפים
 בחירת הצעה
 הסרת הצעה
+Ctrl+Tab לפי סדר השימוש האחרון
+פתיחת קישור מהמקלדת
+חיפוש בכרטיסיות פתוחות
+העתקת כתובת הדף
+ביטול מחיקה
 
 [hi]
 नया टैब
@@ -2397,6 +2512,11 @@ Google में साइन इन करें
 पेज को पसंदीदा में जोड़ें
 सुझाव चुनें
 सुझाव हटाएँ
+Ctrl+Tab हाल के उपयोग के क्रम में चले
+कीबोर्ड से लिंक खोलें
+खुले टैब में खोजें
+पेज का पता कॉपी करें
+हटाना पूर्ववत करें
 
 [id]
 Tab baru
@@ -2497,6 +2617,11 @@ Pintasan keyboard
 Tambahkan halaman ke favorit
 Pilih saran
 Hapus saran
+Ctrl+Tab mengikuti urutan terakhir dipakai
+Buka tautan dengan keyboard
+Cari tab yang terbuka
+Salin alamat halaman
+Urungkan penghapusan
 
 [vi]
 Thẻ mới
@@ -2597,6 +2722,11 @@ Phím tắt
 Thêm trang vào mục yêu thích
 Chọn một gợi ý
 Xóa một gợi ý
+Ctrl+Tab theo thứ tự dùng gần đây
+Mở liên kết bằng bàn phím
+Tìm trong các thẻ đang mở
+Sao chép địa chỉ trang
+Hoàn tác xóa
 
 [th]
 แท็บใหม่
@@ -2697,6 +2827,11 @@ Ctrl Shift
 เพิ่มหน้านี้ในรายการโปรด
 เลือกคำแนะนำ
 ลบคำแนะนำ
+Ctrl+Tab ตามลำดับการใช้ล่าสุด
+เปิดลิงก์ด้วยแป้นพิมพ์
+ค้นหาแท็บที่เปิดอยู่
+คัดลอกที่อยู่หน้าเว็บ
+เลิกทำการลบ
 
 [ja]
 新しいタブ
@@ -2797,6 +2932,11 @@ Google にログイン
 ページをお気に入りに追加
 候補を選ぶ
 候補を削除
+Ctrl+Tab を最近使った順にする
+キーボードでリンクを開く
+開いているタブを検索
+ページのアドレスをコピー
+削除を元に戻す
 
 [ko]
 새 탭
@@ -2897,6 +3037,11 @@ Google에 로그인
 페이지를 즐겨찾기에 추가
 제안 선택
 제안 삭제
+Ctrl+Tab을 최근 사용 순서로 전환
+키보드로 링크 열기
+열린 탭 검색
+페이지 주소 복사
+삭제 실행 취소
 
 [zh-Hans]
 新建标签页
@@ -2997,6 +3142,11 @@ Cookie 和网站数据
 将网页添加到收藏夹
 选择建议
 移除建议
+Ctrl+Tab 按最近使用顺序切换
+用键盘打开链接
+搜索打开的标签页
+复制网页地址
+撤销删除
 
 [zh-Hant]
 新分頁
@@ -3097,3 +3247,8 @@ Cookie 和網站資料
 將網頁加入我的最愛
 選擇建議
 移除建議
+Ctrl+Tab 依最近使用順序切換
+用鍵盤開啟連結
+搜尋開啟的分頁
+複製網頁位址
+復原刪除

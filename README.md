@@ -41,7 +41,13 @@ Everything can be done without the mouse, in both modes. Press `F1` to see every
 | `Ctrl+Enter` | Complete a name: `wikipedia` becomes `www.wikipedia.com` |
 | `Shift+Delete` | Remove the selected suggestion from history |
 | `Ctrl+L`, `Tab`, `Enter` (classic) or `Ctrl+T`, `Tab`, `Enter` (future) | Back to the previous page you viewed |
-| `Ctrl+Shift+A` | Open pages, most recent first |
+| `F8` or `Alt+G` | Show a letter on every link, button and field: type it to open, with `Shift` for a new tab |
+| `Ctrl+Tab` | Back to the last page you viewed. Keep `Ctrl` held to choose in the list (can be turned off in Settings) |
+| `Ctrl+PgUp` / `Ctrl+PgDn` | Previous or next tab, in tab order |
+| `Ctrl+Shift+A` | Search open tabs. `Delete` closes the selected one |
+| `Ctrl+Shift+L` | Copy the page address |
+| `yt`, `gh`, `ddg`... then `Tab` | Search on that site |
+| `Ctrl+Z` in History and Favorites | Bring back the last deleted line |
 | Arrows, `Enter`, `Delete` in All pages, History, Favorites and Settings | Choose, open or change, close or remove |
 | `Ctrl+Shift+D` (future mode) | Two pages side by side |
 | `Ctrl+M`, `Ctrl+,`, `Ctrl+Shift+PgUp/PgDn`, `F6` | Mute, settings, move the tab, address bar and back |

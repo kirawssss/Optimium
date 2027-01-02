@@ -238,13 +238,37 @@ pub fn delete_row(i: usize) {
     let history = with(|a| a.page.as_ref().is_some_and(|p| p.history)) == Some(true);
     sh(|s| {
         if history {
-            s.history.remove(&url);
+            s.forget(&url);
         } else {
-            s.favs.retain(|f| f.url != url);
+            if let Some(i) = s.favs.iter().position(|f| f.url == url) {
+                let f = s.favs.remove(i);
+                s.keep(Gone::Fav(i, f));
+            }
             s.favs_changed();
         }
     });
     refresh(true);
+    everywhere(crate::layout);
+}
+
+/// Remet la dernière ligne supprimée d'une liste.
+pub fn undo() {
+    let Some(g) = sh(|s| s.undo.pop()) else { return };
+    sh(|s| match g {
+        Gone::Entry(e) => {
+            s.history.put_back(e);
+            s.refresh_top();
+        }
+        Gone::Fav(i, f) => {
+            if !s.favs.iter().any(|x| x.url == f.url) {
+                s.favs.insert(i.min(s.favs.len()), f);
+                s.favs_changed();
+            }
+        }
+    });
+    if with(|a| a.page.is_some()) == Some(true) {
+        refresh(true);
+    }
     everywhere(crate::layout);
 }
 
@@ -260,6 +284,7 @@ pub fn clear_history() {
     if ok == IDOK {
         sh(|s| {
             s.history.clear();
+            s.undo.retain(|g| matches!(g, Gone::Fav(..)));
             s.closed.clear();
         });
         sh(Shared::refresh_top);
@@ -282,6 +307,13 @@ pub fn typing() {
     let sel = unsafe { SendMessageW(edit, EM_GETSEL, None, None).0 as usize };
     let (start, end) = (sel & 0xFFFF, sel >> 16 & 0xFFFF);
     let len = text.encode_utf16().count();
+    if with(|a| a.tabs_only) == Some(true) {
+        let w = store::words(&text);
+        let mut list = opened(|u, t| store::matches(&w, u, t));
+        list.truncate(9);
+        with(|a| (a.typed, a.completion, a.picked, a.over, a.sugg) = (text, None, None, None, list));
+        return show();
+    }
     let mut list = sh(|s| store::suggest(&text, &s.history, &s.favs, 6));
     // Une page déjà ouverte se retrouve au lieu de s'ouvrir une deuxième fois.
     let (me, private) = with(|a| (a.active, a.private)).unwrap_or_default();
@@ -306,6 +338,11 @@ pub fn typing() {
         more.extend(with(|a| sh(|s| crate::touches::matching(&text, a, s))).unwrap_or_default());
         let at = list.len().min(1);
         list.splice(at..at, more);
+        // « hist » désigne d'abord la commande Historique, sauf si la saisie complète déjà un site.
+        let start = store::fold(text.trim());
+        if let (None, Some(i)) = (&done, list.iter().position(|g| g.cmd.is_some() && store::fold(&g.title).starts_with(&start))) {
+            list[..=i].rotate_right(1);
+        }
         list.truncate(7);
     }
     if let Some((full, _)) = &done {
@@ -318,6 +355,7 @@ pub fn typing() {
         a.typed = text;
         a.completion = done;
         a.picked = None;
+        a.over = None;
         a.sugg = list;
     });
     show();
@@ -332,7 +370,7 @@ fn opened(keep: impl Fn(&str, &str) -> bool) -> Vec<store::Suggestion> {
             with(|a| {
                 for t in a.tabs.iter().filter(|t| a.private == private && t.id != me && !t.url.is_empty() && keep(&t.url, t.label())) {
                     let g = store::Suggestion { url: t.url.clone(), title: t.label().into(), tab: Some(t.id), ..Default::default() };
-                    v.push((t.last_used, g));
+                    v.push((t.seen, g));
                 }
             })
         });
@@ -342,6 +380,20 @@ fn opened(keep: impl Fn(&str, &str) -> bool) -> Vec<store::Suggestion> {
 }
 
 /// Sans rien taper : les dernières pages ouvertes, puis les sites fréquents.
+/// Recherche parmi les seuls onglets ouverts ; Entrée va au premier, donc à la dernière page vue.
+pub fn search_tabs() {
+    let Some(edit) = with(|a| {
+        a.tabs_only = true;
+        a.edit
+    }) else {
+        return;
+    };
+    unsafe {
+        let _ = SetWindowTextW(edit, w!(""));
+    }
+    typing();
+}
+
 pub fn recent(d: i32) {
     let mut list = opened(|_, _| true);
     list.truncate(6);
@@ -380,14 +432,14 @@ pub fn forget() {
     .flatten();
     let Some(url) = url else { return };
     sh(|s| {
-        s.history.remove(&url);
+        s.forget(&url);
         s.refresh_top();
     });
     show();
     move_pick(1);
 }
 
-fn show() {
+pub fn show() {
     if crate::futur::on() {
         return crate::futur::layout(220);
     }
@@ -398,9 +450,16 @@ fn show() {
         return;
     };
     if n == 0 {
-        return hide();
+        // Aucun onglet ne correspond, mais on cherche toujours parmi eux.
+        let only = with(|a| a.tabs_only) == Some(true);
+        hide();
+        with(|a| a.tabs_only = only);
+        return;
     }
     unsafe {
+        let mut p = POINT::default();
+        let _ = GetCursorPos(&mut p);
+        STILL.set((p.x, p.y));
         let mut h = list;
         if h.is_invalid() {
             let style = WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW;
@@ -425,7 +484,13 @@ fn show() {
     }
 }
 
+thread_local! {
+    /// Où était la souris quand la liste s'est montrée : sans bouger, elle ne désigne rien.
+    static STILL: std::cell::Cell<(i32, i32)> = const { std::cell::Cell::new((0, 0)) };
+}
+
 pub fn hide() {
+    with(|a| (a.tabs_only, a.over) = (false, None));
     if crate::futur::on() {
         let had = with(|a| {
             (a.picked, a.completion) = (None, None);
@@ -458,13 +523,24 @@ pub fn move_pick(d: i32) {
         let i = (a.picked.map_or(-1, |p| p as i32) + 1 + d).rem_euclid(n + 1) - 1;
         a.picked = (i >= 0).then_some(i as usize);
         a.completion = None;
-        Some((a.edit, a.picked.map_or(a.typed.clone(), |p| a.sugg[p].shown().to_string()), a.list))
+        a.over = None;
+        if a.tabs_only {
+            // La recherche tapée reste écrite : seul le choix change.
+            a.picked = a.picked.or(Some(if d < 0 { n as usize - 1 } else { 0 }));
+            return Some((a.edit, None, a.list));
+        }
+        Some((a.edit, Some(a.picked.map_or(a.typed.clone(), |p| a.sugg[p].shown().to_string())), a.list))
     });
     if let Some(Some((edit, text, list))) = r {
         unsafe {
-            let _ = SetWindowTextW(edit, &HSTRING::from(text));
-            SendMessageW(edit, EM_SETSEL, Some(WPARAM(0x7FFF)), Some(LPARAM(0x7FFF)));
-            let _ = InvalidateRect(Some(list), None, false);
+            if let Some(text) = text {
+                let _ = SetWindowTextW(edit, &HSTRING::from(text));
+                SendMessageW(edit, EM_SETSEL, Some(WPARAM(0x7FFF)), Some(LPARAM(0x7FFF)));
+            }
+            // Sans liste classique, `InvalidateRect` redessinerait toutes les fenêtres de Windows.
+            if !list.is_invalid() {
+                let _ = InvalidateRect(Some(list), None, false);
+            }
         }
         redraw();
     }
@@ -482,7 +558,13 @@ pub extern "system" fn listproc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LR
             WM_ERASEBKGND => LRESULT(1),
             WM_MOUSEMOVE => {
                 let i = row().max(0.0) as usize;
-                if with(|a| i < a.sugg.len() && a.picked.replace(i) != Some(i)) == Some(true) {
+                let mut p = POINT::default();
+                let _ = GetCursorPos(&mut p);
+                // Windows annonce aussi un mouvement quand la liste s'ouvre sous une souris immobile.
+                if STILL.get() == (p.x, p.y) {
+                    return LRESULT(0);
+                }
+                if with(|a| i < a.sugg.len() && a.over.replace(i) != Some(i)) == Some(true) {
                     let _ = InvalidateRect(Some(h), None, false);
                 }
                 LRESULT(0)

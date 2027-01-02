@@ -39,7 +39,7 @@ use windows::{
     Win32::{
         Foundation::*,
         Graphics::{Dwm::*, Gdi::*},
-        System::{Com::*, DataExchange::*, LibraryLoader::*, Ole::OleInitialize, Registry::*, Threading::{GetCurrentProcess, TerminateProcess}},
+        System::{Com::*, DataExchange::*, LibraryLoader::*, Memory::*, Ole::OleInitialize, Registry::*, Threading::{GetCurrentProcess, TerminateProcess}},
         UI::{Accessibility::*, Controls::*, HiDpi::*, Input::KeyboardAndMouse::*, Shell::*, WindowsAndMessaging::*},
     },
     core::*,
@@ -822,6 +822,30 @@ pub fn run(action: Action) {
         }
         Action::Go(text) => submit(active, text, false),
         Action::GoNew(text) => submit(active, text, true),
+        Action::Take(g, new) => take(active, *g, new),
+        Action::Turn(d) => turn(d),
+        Action::Links => {
+            if with(|a| a.editing) == Some(true) {
+                post(Action::LeaveAddress);
+            }
+            let page = with(|a| a.current().filter(|t| t.shows_page()).and_then(|t| Some((t.ctrl.clone()?, t.web()?)))).flatten();
+            if let (Some((c, w)), false) = (page, futur::in_space()) {
+                unsafe {
+                    // Si la page a déjà le clavier, le lui redonner fermerait ses étiquettes ouvertes.
+                    if !GetFocus().is_invalid() {
+                        let _ = c.MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
+                    }
+                }
+                web::links(&w);
+            }
+        }
+        Action::CopyUrl => {
+            let url = with(|a| a.current().filter(|t| t.shows_page()).map(|t| t.url.clone())).flatten();
+            if url.is_some_and(|u| copy(&u)) {
+                futur::nod();
+            }
+        }
+        Action::Undo => panel::undo(),
         Action::Open(url) => {
             let id = with(|a| a.tabs.iter().find(|t| t.url == url).map(|t| t.id)).flatten();
             match id {
@@ -885,10 +909,13 @@ pub fn run(action: Action) {
             }
         }
         Action::SuggestForget => panel::forget(),
-        Action::Recent if futur::on() => post(Action::New(None)),
         Action::Recent => {
-            focus(with(|a| a.edit).unwrap_or_default());
-            panel::recent(1);
+            if futur::on() {
+                futur::open_field();
+            } else {
+                focus(with(|a| a.edit).unwrap_or_default());
+            }
+            panel::search_tabs();
         }
         Action::RowMove(d) => panel::move_row(d),
         Action::RowOpen(new) => {
@@ -903,9 +930,24 @@ pub fn run(action: Action) {
         }
         Action::Do(c) => touches::act(c),
         Action::ShowKeys(n) => touches::show(n),
-        Action::Swap => post(if with(|a| a.editing) == Some(true) { Action::LeaveAddress } else { Action::FocusAddress }),
+        Action::Swap => {
+            let editing = with(|a| a.editing) == Some(true);
+            if editing {
+                futur::leave_space();
+            }
+            post(if editing { Action::LeaveAddress } else { Action::FocusAddress });
+        }
         Action::Shift(d) => shift_tab(d),
-        Action::SuggestHide => panel::hide(),
+        Action::SuggestHide => {
+            // Ce qu'on avait tapé revient : l'adresse d'une ligne abandonnée ne doit pas rester dans la barre.
+            if let Some(Some((e, text))) = with(|a| a.picked.filter(|_| !a.tabs_only && a.hold.is_none()).map(|_| (a.edit, a.typed.clone()))) {
+                unsafe {
+                    let _ = SetWindowTextW(e, &HSTRING::from(text));
+                    SendMessageW(e, EM_SETSEL, Some(WPARAM(0x7FFF)), Some(LPARAM(0x7FFF)));
+                }
+            }
+            panel::hide();
+        }
         Action::ToggleFav => {
             let Some(Some((url, title))) =
                 with(|a| a.current().filter(|t| t.shows_page()).map(|t| (t.url.clone(), t.label().to_string())))
@@ -1115,26 +1157,49 @@ fn restore_zoom(id: u32) {
 }
 
 /// Va à un onglet déjà ouvert ; le nouvel onglet vide d'où vient la demande n'a plus d'utilité.
-/// Ouvre ce qui est écrit ou choisi dans la barre : commande, page déjà ouverte, adresse ou recherche.
+/// Met un texte dans le presse-papiers.
+fn copy(text: &str) -> bool {
+    let w: Vec<u16> = text.encode_utf16().chain([0]).collect();
+    unsafe {
+        if OpenClipboard(Some(cur())).is_err() {
+            return false;
+        }
+        let ok = EmptyClipboard().and_then(|_| GlobalAlloc(GMEM_MOVEABLE, w.len() * 2)).and_then(|m| {
+            std::ptr::copy_nonoverlapping(w.as_ptr(), GlobalLock(m) as *mut u16, w.len());
+            let _ = GlobalUnlock(m);
+            // 13 : texte Unicode. Windows devient propriétaire du bloc.
+            SetClipboardData(13, Some(HANDLE(m.0)))
+        });
+        let _ = CloseClipboard();
+        ok.is_ok()
+    }
+}
+
+/// Ouvre ce qui est écrit dans la barre : adresse ou recherche.
 fn submit(active: u32, text: String, new: bool) {
-    let (done, pick) = with(|a| {
-        // La souris peut survoler une ligne sans qu'on l'ait choisie : seul compte ce que montre la barre.
-        let pick = a.picked.and_then(|p| a.sugg.get(p)).filter(|g| g.shown() == text).cloned();
-        (a.completion.take(), pick)
+    let done = with(|a| a.completion.take()).flatten().filter(|c| c.0 == text);
+    open_at(active, done.map_or_else(|| sh(|s| config::to_url(&text, &s.config.search)), |c| c.1), new);
+}
+
+/// Ouvre une suggestion choisie : commande, page déjà ouverte ou adresse.
+fn take(active: u32, g: store::Suggestion, new: bool) {
+    match (g.cmd, g.tab) {
+        (Some((c, _)), _) => touches::run(c),
+        (_, Some(tab)) if !new => show_tab(tab),
+        _ => open_at(active, g.url, new),
+    }
+}
+
+/// Suggestion qu'Entrée doit ouvrir : celle que montre la barre, ou la première en cherchant un onglet.
+fn chosen(text: &str) -> Option<store::Suggestion> {
+    with(|a| {
+        let i = if a.tabs_only { a.lit() } else { a.picked }?;
+        a.sugg.get(i).filter(|g| a.tabs_only || g.shown() == text).cloned()
     })
-    .unwrap_or_default();
-    let (cmd, tab) = pick.as_ref().map_or((None, None), |g| (g.cmd, g.tab));
-    if let Some((c, _)) = cmd {
-        return touches::run(c);
-    }
-    if let (Some(tab), false) = (tab, new) {
-        return show_tab(tab);
-    }
-    let url = match (pick, done.filter(|c| c.0 == text)) {
-        (Some(g), _) => g.url,
-        (_, Some(c)) => c.1,
-        _ => sh(|s| config::to_url(&text, &s.config.search)),
-    };
+    .flatten()
+}
+
+fn open_at(active: u32, url: String, new: bool) {
     panel::hide();
     if new && with(|a| a.current().is_some_and(|t| !t.url.is_empty())) == Some(true) {
         show_address();
@@ -1143,7 +1208,7 @@ fn submit(active: u32, text: String, new: bool) {
     go(target(active), url);
 }
 
-fn show_tab(id: u32) {
+pub fn show_tab(id: u32) {
     panel::hide();
     let empty = with(|a| (a.tabs.len() > 1).then(|| a.current().filter(|t| t.url.is_empty()).map(|t| t.id)).flatten());
     post(Action::Show(id));
@@ -1269,7 +1334,7 @@ pub fn shortcut(vk: u32) -> Option<Action> {
             'J' => Some(Action::Downloads),
             'M' => Some(Action::Do(Cmd::Mute)),
             _ if vk == VK_OEM_COMMA.0 as u32 => Some(Action::Do(Cmd::Settings)),
-            '\t' => Some(Action::Step(1)),
+            '\t' => Some(Action::Turn(1)),
             _ if vk == VK_NEXT.0 as u32 => Some(Action::Step(1)),
             _ if vk == VK_PRIOR.0 as u32 => Some(Action::Step(-1)),
             _ => None,
@@ -1282,7 +1347,8 @@ pub fn shortcut(vk: u32) -> Option<Action> {
             'W' => Some(Action::CloseWindow),
             'A' => Some(Action::Recent),
             'D' if sh(|s| s.config.futur) == Some(true) => Some(Action::Do(Cmd::Side)),
-            '\t' => Some(Action::Step(-1)),
+            'L' => Some(Action::CopyUrl),
+            '\t' => Some(Action::Turn(-1)),
             _ if vk == VK_NEXT.0 as u32 => Some(Action::Shift(1)),
             _ if vk == VK_PRIOR.0 as u32 => Some(Action::Shift(-1)),
             _ if vk == VK_DELETE.0 as u32 => Some(Action::ClearData),
@@ -1292,11 +1358,13 @@ pub fn shortcut(vk: u32) -> Option<Action> {
             VK_LEFT => Some(Action::Back),
             VK_RIGHT => Some(Action::Forward),
             VK_D => Some(Action::FocusAddress),
+            VK_G => Some(Action::Links),
             _ => None,
         },
         (false, false, false) if vk == VK_F5.0 as u32 => Some(Action::Reload),
         (false, false, false) if vk == VK_F11.0 as u32 => Some(Action::ToggleFullscreen),
         (false, false, false) if vk == VK_F6.0 as u32 => Some(Action::Swap),
+        (false, false, false) if vk == VK_F8.0 as u32 => Some(Action::Links),
         (false, false, false) if vk == VK_F1.0 as u32 => Some(Action::Do(Cmd::Shortcuts)),
         _ => None,
     }
@@ -1669,6 +1737,7 @@ unsafe fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
                 return LRESULT(0);
             }
             WM_SETTINGCHANGE if alive() => apply_palette(),
+            WM_TIMER if wp.0 == TIMER_HOLD => hold_tick(),
             WM_ACTIVATE if wp.0 & 0xFFFF != 0 => LAST.set(hwnd.0 as isize),
             WM_SETFOCUS => post(Action::LeaveAddress),
             WM_QUERYENDSESSION => {
@@ -1809,8 +1878,12 @@ extern "system" fn editproc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM, id: usize
                     let t = text_of(h);
                     if !address {
                         post(Action::RowOpen(true));
-                    } else if !(futur && futur::enter(true)) && !t.trim().is_empty() {
-                        post(Action::GoNew(t));
+                    } else if !(futur && futur::enter(true)) {
+                        match chosen(&t) {
+                            Some(g) => post(Action::Take(Box::new(g), true)),
+                            None if !t.trim().is_empty() && with(|a| a.tabs_only) == Some(false) => post(Action::GoNew(t)),
+                            None => {}
+                        }
                     }
                     return LRESULT(0);
                 }
@@ -1819,6 +1892,15 @@ extern "system" fn editproc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM, id: usize
                     VK_RETURN if address => {
                         let t = text_of(h);
                         if futur && futur::enter(ctrl) {
+                            return LRESULT(0);
+                        }
+                        // La suggestion part avec l'action : plus rien ne peut la changer entre-temps.
+                        if let (Some(g), false) = (chosen(&t), ctrl) {
+                            SendMessageW(h, EM_SETMODIFY, Some(WPARAM(0)), None);
+                            post(Action::Take(Box::new(g), false));
+                            return LRESULT(0);
+                        }
+                        if with(|a| a.tabs_only) == Some(true) {
                             return LRESULT(0);
                         }
                         // Ctrl+Entrée complète un simple nom : « wikipedia » devient www.wikipedia.com.
@@ -1832,6 +1914,22 @@ extern "system" fn editproc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM, id: usize
                     }
                     VK_RETURN => {
                         post(Action::RowOpen(ctrl));
+                        return LRESULT(0);
+                    }
+                    // « yt » puis Tab : la suite se cherche sur YouTube.
+                    VK_TAB if address && !shift && !ctrl
+                        && with(|a| a.completion.is_none() && a.picked.is_none() && !a.tabs_only) == Some(true)
+                        && let Some(k) = config::site_key(&text_of(h)) =>
+                    {
+                        let _ = SetWindowTextW(h, &HSTRING::from(k));
+                        SendMessageW(h, EM_SETSEL, Some(WPARAM(0x7FFF)), Some(LPARAM(0x7FFF)));
+                        SendMessageW(h, EM_SETMODIFY, Some(WPARAM(1)), None);
+                        post(Action::Typing);
+                        return LRESULT(0);
+                    }
+                    // Rien à annuler dans le texte : la dernière ligne supprimée revient.
+                    VK_Z if ctrl && !shift && !address && SendMessageW(h, EM_CANUNDO, None, None).0 == 0 => {
+                        post(Action::Undo);
                         return LRESULT(0);
                     }
                     k @ (VK_TAB | VK_DOWN | VK_UP | VK_LEFT | VK_RIGHT) if address => {
@@ -1853,7 +1951,7 @@ extern "system" fn editproc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM, id: usize
                             let typed = SendMessageW(h, EM_GETMODIFY, None, None).0 != 0 && !text_of(h).trim().is_empty();
                             if with(|a| a.sugg.is_empty()) == Some(false) {
                                 post(Action::SuggestMove(d));
-                            } else if !futur && !typed {
+                            } else if !futur && !typed && with(|a| a.tabs_only) == Some(false) {
                                 panel::recent(d);
                             }
                             return LRESULT(0);
@@ -1861,6 +1959,14 @@ extern "system" fn editproc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM, id: usize
                     }
                     VK_DELETE if address && futur && futur::pointed().is_some() => {
                         post(Action::CloseActive);
+                        return LRESULT(0);
+                    }
+                    // En cherchant un onglet, Suppr ferme celui qu'on a choisi.
+                    VK_DELETE if address && with(|a| a.tabs_only && a.picked.is_some()) == Some(true) => {
+                        if let Some(Some(id)) = with(|a| a.sugg.get(a.picked?)?.tab) {
+                            post(Action::Close(id));
+                            post(Action::Typing);
+                        }
                         return LRESULT(0);
                     }
                     VK_DELETE if address && shift && with(|a| a.picked.is_some()) == Some(true) => {
@@ -1872,7 +1978,7 @@ extern "system" fn editproc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM, id: usize
                         return LRESULT(0);
                     }
                     VK_ESCAPE if address => {
-                        let open = with(|a| !a.sugg.is_empty()) == Some(true);
+                        let open = with(|a| !a.sugg.is_empty() && !a.tabs_only) == Some(true);
                         post(if open { Action::SuggestHide } else { Action::LeaveAddress });
                         return LRESULT(0);
                     }
@@ -1971,6 +2077,9 @@ pub fn create_window(place: Option<[i32; 4]>, private: bool, futur: bool) -> Opt
             sugg: vec![],
             picked: None,
             typed: String::new(),
+            over: None,
+            tabs_only: false,
+            hold: None,
             completion: None,
             drag: None,
             tab_move: false,
@@ -2145,6 +2254,7 @@ fn main() -> Result<()> {
             top_key: (0, 0),
             to_clear: None,
             lost: vec![],
+            undo: vec![],
             data: data.clone(),
         };
         panel::CLEAR.set(shared.painter.width(t(T::ClearHistory)) + 32.0);

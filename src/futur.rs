@@ -438,7 +438,7 @@ fn shown(f: &Futur, a: &App) -> Vec<u32> {
 }
 /// Page regardée juste avant celle-ci.
 pub fn previous(a: &App) -> Option<u32> {
-    a.tabs.iter().filter(|t| t.id != a.active && !t.url.is_empty()).max_by_key(|t| t.last_used).map(|t| t.id)
+    a.tabs.iter().filter(|t| t.id != a.active && !t.url.is_empty()).max_by_key(|t| t.seen).map(|t| t.id)
 }
 
 impl Futur {
@@ -476,12 +476,12 @@ impl Futur {
     /// Commandes de la capsule ; les plus rares se trouvent en tapant leur nom.
     fn acts(&self, a: &App, s: &Shared) -> Vec<Item> {
         let space = self.is_space(a);
-        let rare = |c: Cmd| matches!(c, Cmd::Mute | Cmd::Extensions | Cmd::Clear | Cmd::Shortcuts);
+        let rare = |c: Cmd| matches!(c, Cmd::Links | Cmd::Tabs | Cmd::Mute | Cmd::Extensions | Cmd::Clear | Cmd::Shortcuts);
         let page = |c: Cmd| matches!(c, Cmd::Space | Cmd::Find | Cmd::Print | Cmd::Side);
         touches::all(a, s).into_iter().filter(|i| !rare(i.cmd) && !(space && page(i.cmd))).collect()
     }
     fn body_rows(&self, a: &App, s: &Shared) -> (usize, usize) {
-        if !a.sugg.is_empty() {
+        if !a.sugg.is_empty() || a.tabs_only {
             return (a.sugg.len(), 0);
         }
         let acts = if self.more || (self.open && !self.is_space(a)) { self.acts(a, s).len() } else { 0 };
@@ -1292,7 +1292,14 @@ pub enum Dir {
 /// Élément voisin dans une direction. `None` : le champ lui-même, avant le premier et après le dernier.
 fn neighbour(list: &[D2D_RECT_F], now: Option<usize>, first: usize, d: Dir) -> Option<usize> {
     let n = list.len();
-    let Some(i) = now else { return if matches!(d, Dir::Back | Dir::Up) { n.checked_sub(1) } else { (n > 0).then_some(first) } };
+    let Some(i) = now else {
+        return match d {
+            _ if n == 0 => None,
+            Dir::Up => Some(n - 1),
+            Dir::Back => Some((first + n - 1) % n),
+            _ => Some(first),
+        };
+    };
     let mid = |r: &D2D_RECT_F| ((r.left + r.right) / 2.0, (r.top + r.bottom) / 2.0);
     let (x, y) = mid(&list[i]);
     let row = |down: bool| {
@@ -1305,8 +1312,9 @@ fn neighbour(list: &[D2D_RECT_F], now: Option<usize>, first: usize, d: Dir) -> O
         far.min_by(|a, b| a.1.round().total_cmp(&b.1.round()).then(a.2.total_cmp(&b.2))).map(|x| x.0)
     };
     match d {
-        Dir::Next => (i + 1 < n).then_some(i + 1),
-        Dir::Back => i.checked_sub(1),
+        // Un tour complet, d'où qu'on soit parti.
+        Dir::Next => Some((i + 1) % n).filter(|j| *j != first),
+        Dir::Back => (i != first).then_some((i + n - 1) % n),
         Dir::Left => Some(i.saturating_sub(1)),
         Dir::Right => Some((i + 1).min(n - 1)),
         Dir::Down => row(true).or(Some(i)),
@@ -1396,7 +1404,7 @@ pub fn side() {
         if f.split.take().is_some() || !a.tabs.iter().any(|t| t.id == a.active && t.shows_page()) {
             return None;
         }
-        let other = a.tabs.iter().filter(|t| t.id != a.active && t.shows_page()).max_by_key(|t| t.last_used)?.id;
+        let other = a.tabs.iter().filter(|t| t.id != a.active && t.shows_page()).max_by_key(|t| t.seen)?.id;
         (f.space, f.open) = (false, false);
         f.split = Some(Split { left: a.active, right: other, ratio: 0.5 });
         let c = a.tab(other).and_then(|t| t.ctrl.clone());
@@ -1610,8 +1618,10 @@ pub fn ready(id: u32, visible: bool) {
 }
 
 pub fn open_space() {
+    panel::hide();
     let changed = scene(|f, a| {
         let was = f.is_space(a);
+        f.point(a, None);
         f.space = true;
         f.open = false;
         f.more = false;
@@ -1651,6 +1661,28 @@ pub fn open_field() {
     redraw();
 }
 
+/// Déplie la capsule sans prendre le clavier à la page, pendant un Ctrl+Tab.
+pub fn raise() {
+    scene(|f, a| {
+        if !f.is_space(a) {
+            f.open = true;
+        }
+    });
+}
+/// Quitte la vue d'ensemble pour la page en cours.
+pub fn leave_space() {
+    if scene(|f, a| !blank(a) && std::mem::take(&mut f.space)) == Some(true) {
+        layout(MS);
+    }
+}
+/// La capsule se montre un instant, pour confirmer un geste fait au clavier.
+pub fn nod() {
+    if scene(|f, _| f.flash = true).is_some() {
+        tuck(900);
+        layout(200);
+    }
+}
+
 pub fn close_field() {
     let was = scene(|f, a| {
         let was = f.open || f.more || !a.sugg.is_empty();
@@ -1662,6 +1694,7 @@ pub fn close_field() {
         a.sugg.clear();
         a.picked = None;
         a.completion = None;
+        a.tabs_only = false;
         a.typed.clear();
     });
     if was == Some(true) {
@@ -2136,6 +2169,7 @@ fn press(hwnd: HWND, msg: u32, wp: WPARAM, x: i32, y: i32) {
             a.active = id;
             if let Some(t) = a.current() {
                 t.last_used = Instant::now();
+                t.seen = Some(t.last_used);
             }
         });
         crate::set_caption();
@@ -2446,8 +2480,8 @@ mod tests {
         // Trois cartes, puis deux.
         let l = [at(0, 0), at(1, 0), at(2, 0), at(0, 1), at(1, 1)];
         let go = |i, d| neighbour(&l, i, 1, d);
-        assert_eq!((go(None, Dir::Next), go(None, Dir::Back)), (Some(1), Some(4)));
-        assert_eq!((go(Some(4), Dir::Next), go(Some(0), Dir::Back)), (None, None));
+        assert_eq!((go(None, Dir::Next), go(None, Dir::Back)), (Some(1), Some(0)));
+        assert_eq!((go(Some(4), Dir::Next), go(Some(0), Dir::Next), go(Some(1), Dir::Back)), (Some(0), None, None));
         assert_eq!((go(Some(1), Dir::Down), go(Some(2), Dir::Down), go(Some(4), Dir::Down)), (Some(4), Some(4), Some(4)));
         assert_eq!((go(Some(3), Dir::Up), go(Some(2), Dir::Up)), (Some(0), None));
         assert_eq!((go(Some(0), Dir::Left), go(Some(4), Dir::Right)), (Some(0), Some(4)));

@@ -18,6 +18,8 @@ pub struct Config {
     pub fill: bool,
     /// Sites fréquents sur les nouveaux onglets.
     pub top: bool,
+    /// Ctrl+Tab suit l'ordre des dernières visites plutôt que celui des onglets.
+    pub recent_tabs: bool,
     /// Sites que l'utilisateur a retirés des sites fréquents.
     pub hidden: Vec<String>,
     /// Interface choisie ; rien tant que la question n'a pas été posée.
@@ -87,6 +89,7 @@ pub fn load(dir: &Path) -> Config {
             "save_passwords": true,
             "autofill": true,
             "top_sites": true,
+            "recent_tabs": true,
             "sleep_minutes": 5,
             "never_sleep": ["web.whatsapp.com", "discord.com"]
         });
@@ -105,6 +108,7 @@ fn parse(text: &str) -> Config {
         passwords: v["save_passwords"].as_bool().unwrap_or(true),
         fill: v["autofill"].as_bool().unwrap_or(true),
         top: v["top_sites"].as_bool().unwrap_or(true),
+        recent_tabs: v["recent_tabs"].as_bool().unwrap_or(true),
         hidden: v["hidden_sites"]
             .as_array()
             .map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect())
@@ -155,6 +159,12 @@ const BANGS: [(&str, &str); 10] = [
     ("!r", "https://www.reddit.com/search/?q=%s"),
     ("!w", "https://%l.wikipedia.org/w/index.php?search=%s"),
 ];
+
+/// « yt » puis Tab commence une recherche sur ce site. Une seule lettre reste un début de mot.
+pub fn site_key(text: &str) -> Option<String> {
+    let k = format!("!{}", text.trim().trim_start_matches('!').to_lowercase());
+    (k.len() > 2 && BANGS.iter().any(|b| b.0 == k)).then_some(k + " ")
+}
 
 /// Un simple nom devient son adresse en .com.
 pub fn dot_com(name: &str) -> Option<String> {
@@ -231,6 +241,7 @@ mod tests {
     #[test]
     fn nom_en_point_com() {
         assert_eq!(dot_com(" Wikipedia "), Some("https://www.wikipedia.com/".into()));
+        assert_eq!((site_key("YT"), site_key("w"), site_key("youtube")), (Some("!yt ".into()), None, None));
         assert_eq!((dot_com("a b"), dot_com("a.fr"), dot_com("")), (None, None, None));
     }
 
