@@ -61,6 +61,8 @@ pub enum Hit {
     /// La page web elle-même.
     Page,
     Entry,
+    /// Recherche d'une page native, en mode futur.
+    Filter,
     More,
     Sugg(usize),
     Act(usize),

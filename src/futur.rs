@@ -145,6 +145,8 @@ pub struct Futur {
     tools: Sprite,
     body: Sprite,
     caret: SpriteVisual,
+    /// Curseur de la recherche des pages natives, en pixels de l'écran.
+    find_caret: SpriteVisual,
     caps: Sprite,
     /// Trait qui reste quand la capsule est rangée.
     grip: Sprite,
@@ -276,6 +278,9 @@ impl Futur {
             for v in [back.cast::<Visual>()?, glows[0].0.cast()?, glows[1].0.cast()?, cards.cast()?, sheet.v.cast()?, scrim.cast()?, ui.cast()?] {
                 top.InsertAtTop(&v)?;
             }
+            let (find_caret, _) = st.flat(rgb(0xFFFFFF, 1.0))?;
+            find_caret.SetOpacity(0.0)?;
+            sheet.v.Children()?.InsertAtTop(&find_caret)?;
             let pill = pill(&st)?;
             let (idle, tools, body) = (st.sprite()?, st.sprite()?, st.sprite()?);
             let (tops, caps, divider, hint) = (st.sprite()?, st.sprite()?, st.sprite()?, st.sprite()?);
@@ -324,6 +329,7 @@ impl Futur {
                 tools,
                 body,
                 caret,
+                find_caret,
                 caps,
                 grip,
                 shade,
@@ -900,7 +906,7 @@ impl Futur {
             st.tint(&self.shade_ink[1], rgb(p.base, 0.0), 400);
             st.tint(&self.pill.line, if p.dark { rgb(0xFFFFFF, 0.2) } else { rgb(0x223040, 0.16) }, 400);
             st.tint(&self.pill.ring_color, rgb(color, 1.0), 400);
-            if let Ok(b) = self.caret.Brush() {
+            for b in [&self.caret, &self.find_caret].into_iter().filter_map(|c| c.Brush().ok()) {
                 st.tint(&b, rgb(accent, 1.0), 1);
             }
         }
@@ -1037,6 +1043,12 @@ impl Futur {
                 q.entry(&text, t(T::Filter), &q.text, rect(r.left + 38.0, r.top, r.right - 12.0, r.bottom), 0.0, sel, p, accent);
             });
             let _ = self.sheet.v.SetSize(v2(w * k, h * k));
+            let r = f.field();
+            let x = r.left + 38.0 + st.p.caret_x(&text, &st.p.text, sel.1);
+            let _ = self.find_caret.SetSize(v2((1.5 * k).round().max(1.0), 18.0 * k));
+            let _ = self.find_caret.SetOffset(stage::v3((x * k).round(), ((r.top + r.bottom) / 2.0 - 9.0) * k));
+            let on = sel.0 == sel.1 && x < r.right - 12.0 && unsafe { GetFocus() } == a.search;
+            let _ = self.find_caret.SetOpacity(if on { 1.0 } else { 0.0 });
         }
         if self.split.is_some() {
             let on = a.hover == Hit::Divider;
@@ -1769,7 +1781,10 @@ pub fn hit(f: &Futur, a: &App, x: f32, y: f32) -> Hit {
         return if f.open { Hit::Nothing } else { Hit::Caption };
     }
     match &a.page {
-        Some(p) => panel::frame(a, a.futur_bar()).hit(p, x, y),
+        Some(p) => {
+            let g = panel::frame(a, a.futur_bar());
+            if inside(&g.field(), x, y) { Hit::Filter } else { g.hit(p, x, y) }
+        }
         None if inside(&page_area(a), x, y) => Hit::Page,
         None => Hit::None,
     }
@@ -1979,6 +1994,11 @@ pub fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> Option<LRESULT> {
                         let on = f.caret.Opacity().unwrap_or(0.0) < 0.5 || !a.editing;
                         let _ = f.caret.SetOpacity(if on && a.editing { 1.0 } else { 0.0 });
                     }
+                    if a.page.is_some() {
+                        let s = selection(a.search);
+                        let on = s.0 == s.1 && GetFocus() == a.search && f.find_caret.Opacity().unwrap_or(0.0) < 0.5;
+                        let _ = f.find_caret.SetOpacity(if on { 1.0 } else { 0.0 });
+                    }
                 });
                 done
             }
@@ -1987,7 +2007,7 @@ pub fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> Option<LRESULT> {
                     return Some(LRESULT(1));
                 }
                 let id = match with(|a| a.hover) {
-                    Some(Hit::Entry) => IDC_IBEAM,
+                    Some(Hit::Entry | Hit::Filter) => IDC_IBEAM,
                     Some(Hit::Divider) => IDC_SIZEWE,
                     _ => return None,
                 };
@@ -2044,6 +2064,23 @@ pub fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> Option<LRESULT> {
                         }
                         redraw();
                     }
+                    Hit::Filter => {
+                        if scene(|f, _| f.open) == Some(true) {
+                            close_field();
+                            crate::show_address();
+                        }
+                        let e = with(|a| a.search).unwrap_or_default();
+                        let _ = SetFocus(Some(e));
+                        if msg == WM_LBUTTONDBLCLK {
+                            SendMessageW(e, EM_SETSEL, Some(WPARAM(0)), Some(LPARAM(-1)));
+                        } else if let Some((e, at)) = char_at(x) {
+                            SendMessageW(e, EM_SETSEL, Some(WPARAM(at as usize)), Some(LPARAM(at as isize)));
+                            scene(|f, _| f.selecting = true);
+                            SetCapture(hwnd);
+                        }
+                        with(|a| a.pressed = Hit::None);
+                        redraw();
+                    }
                     Hit::Tab(i) => {
                         scene(|f, a| {
                             f.carry = a.tabs.get(i).map(|t| Carry { id: t.id, from: (x, y), moving: false });
@@ -2057,6 +2094,8 @@ pub fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> Option<LRESULT> {
                     Hit::Row(_) | Hit::RowDelete(_) | Hit::ClearAll | Hit::None | Hit::Nothing => {
                         if scene(|f, _| f.open) == Some(true) && h != Hit::Nothing {
                             close_field();
+                            // Sans cela, les lettres iraient encore dans la barre refermée.
+                            post(Action::LeaveAddress);
                             with(|a| a.pressed = Hit::None);
                         }
                     }
@@ -2188,6 +2227,10 @@ fn press(hwnd: HWND, msg: u32, wp: WPARAM, x: i32, y: i32) {
 
 fn char_at(x: i32) -> Option<(HWND, u32)> {
     scene(|f, a| {
+        if a.page.is_some() && unsafe { GetFocus() } == a.search {
+            let at = x as f32 / a.scale - panel::frame(a, a.futur_bar()).field().left - 38.0;
+            return (a.search, f.st.p.char_at(&crate::text_of(a.search), &f.st.p.text, at));
+        }
         let w = logical(a).0;
         let pw = 620.0f32.min(w - 32.0);
         let at = x as f32 / a.scale - (w - pw) / 2.0 - 52.0 + f.view;
@@ -2200,7 +2243,8 @@ fn selecting(x: i32) -> bool {
     }
     if let Some((e, at)) = char_at(x) {
         unsafe {
-            let from = scene(|f, _| if f.sel.0 < at { f.sel.0 } else { f.sel.1 }).unwrap_or(0);
+            let sel = selection(e);
+            let from = if sel.0 < at { sel.0 } else { sel.1 };
             SendMessageW(e, EM_SETSEL, Some(WPARAM(from as usize)), Some(LPARAM(at as isize)));
         }
         redraw();

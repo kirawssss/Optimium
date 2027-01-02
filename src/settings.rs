@@ -75,7 +75,23 @@ fn minutes(m: f64) -> String {
     if m <= 0.0 { t(T::Never).into() } else { format!("{m} min") }
 }
 
+/// Lignes qui répondent à la recherche ; une faute de frappe n'est tolérée que si rien ne correspond.
 pub fn rows(s: &Shared, words: &[String]) -> Vec<Row> {
+    let found = list(s, &|t| store::matches(words, "", t));
+    if found.is_empty() { list(s, &|t| store::nearly(words, t)) } else { found }
+}
+
+/// Choix proposés par un réglage : chercher « sombre » mène au thème.
+fn choices(o: Opt) -> String {
+    match o {
+        Opt::Engine => ENGINES.map(|e| e.0).join(" "),
+        Opt::Theme => ["auto", "dark", "light"].map(theme_name).join(" "),
+        Opt::Interface => [T::Classic, T::Future].map(t).join(" "),
+        _ => String::new(),
+    }
+}
+
+fn list(s: &Shared, fits: &dyn Fn(&str) -> bool) -> Vec<Row> {
     use Widget::*;
     let c = &s.config;
     let engine = ENGINES.iter().find(|e| e.1 == c.search).map_or(config::host(&c.search), |e| e.0);
@@ -122,13 +138,13 @@ pub fn rows(s: &Shared, words: &[String]) -> Vec<Row> {
     let mut rows = vec![];
     for (title, list) in all {
         let list: Vec<_> =
-            list.into_iter().filter(|o| words.is_empty() || store::matches(words, t(title), o.1)).collect();
+            list.into_iter().filter(|o| fits(&format!("{} {} {}", t(title), o.1, choices(o.0)))).collect();
         if !list.is_empty() {
             rows.push(Row::Day(t(title).into()));
             rows.extend(list.into_iter().map(|(opt, label, value)| Row::Opt { opt, label: label.into(), value }));
         }
     }
-    rows.extend(crate::touches::rows(c.futur == Some(true), words));
+    rows.extend(crate::touches::rows(c.futur == Some(true), fits));
     rows
 }
 

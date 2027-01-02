@@ -144,7 +144,7 @@ fn name(scan: i32) -> String {
 }
 
 /// Aide-mémoire affiché à la fin des réglages.
-pub fn rows(futur: bool, words: &[String]) -> Vec<Row> {
+pub fn rows(futur: bool, fits: &dyn Fn(&str) -> bool) -> Vec<Row> {
     let (_, maj) = t(T::Keys).split_once(' ').unwrap_or(("Ctrl", "Shift"));
     let (del, up, down) = (name(0x53), name(0x49), name(0x51));
     let mut v = vec![
@@ -181,7 +181,7 @@ pub fn rows(futur: bool, words: &[String]) -> Vec<Row> {
         v.insert(5, (T::SideBySide, keys(true, 'D')));
     }
     let title = t(T::Shortcuts);
-    v.retain(|x| words.is_empty() || store::matches(words, title, t(x.0)));
+    v.retain(|x| fits(&format!("{title} {} {}", t(x.0), x.1)));
     let mut rows = vec![];
     if !v.is_empty() {
         rows.push(Row::Day(title.into()));
@@ -232,9 +232,9 @@ mod tests {
 
     #[test]
     fn aide_memoire() {
-        let (c, f) = (rows(false, &[]).len(), rows(true, &[]).len());
+        let (c, f) = (rows(false, &|_| true).len(), rows(true, &|_| true).len());
         assert_eq!((c, f), (28, 28));
-        assert_eq!(rows(true, &store::words("zzzz")).len(), 0);
+        assert_eq!(rows(true, &|_| false).len(), 0);
         assert!(name(0x53).chars().count() > 1);
     }
 }

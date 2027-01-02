@@ -192,6 +192,23 @@ pub fn matches(words: &[String], url: &str, title: &str) -> bool {
     words.iter().all(|w| t.contains(w.as_str()))
 }
 
+/// Comme `matches`, à une faute de frappe près par mot : lettre en trop, oubliée, changée ou inversée.
+pub fn nearly(words: &[String], text: &str) -> bool {
+    let t = fold(text);
+    let list: Vec<Vec<char>> = t.split(|c: char| !c.is_alphanumeric()).map(|w| w.chars().collect()).collect();
+    words.iter().all(|w| {
+        let w: Vec<char> = w.chars().collect();
+        t.contains(&w.iter().collect::<String>()) || w.len() > 3 && list.iter().any(|x| slip(&w, x))
+    })
+}
+/// Le mot tapé est le début de l'autre, à une faute près.
+fn slip(w: &[char], x: &[char]) -> bool {
+    let i = w.iter().zip(x).take_while(|(a, b)| a == b).count();
+    let (w, x) = (&w[i..], &x[i..]);
+    let swap = w.len() > 1 && x.len() > 1 && w[0] == x[1] && w[1] == x[0] && x[2..].starts_with(&w[2..]);
+    w.is_empty() || swap || x.starts_with(&w[1..]) || !x.is_empty() && (x[1..].starts_with(&w[1..]) || x[1..].starts_with(w))
+}
+
 pub fn words(q: &str) -> Vec<String> {
     fold(q).split_whitespace().map(str::to_string).collect()
 }
@@ -417,6 +434,15 @@ mod tests {
         let p = std::env::temp_dir().join(format!("optimium-{}-{n}", std::process::id()));
         let _ = std::fs::remove_file(&p);
         p
+    }
+
+    #[test]
+    fn fautes_de_frappe() {
+        let n = |q: &str, t: &str| nearly(&words(q), t);
+        for q in ["hsit", "histo", "hitsorique", "historrique", "histrique", "hostorique"] {
+            assert!(n(q, "Historique"), "{q}");
+        }
+        assert!(n("coleur icone", "Couleur de l'icône") && !n("zzzz", "Historique") && !n("hxq", "Historique") && !n("gris", "Historique"));
     }
 
     #[test]

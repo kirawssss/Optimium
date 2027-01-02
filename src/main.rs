@@ -1689,6 +1689,10 @@ unsafe fn handle(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
                         }
                         redraw();
                     }
+                    EN_SETFOCUS | EN_KILLFOCUS if futur::on() => {
+                        futur::blink(code == EN_SETFOCUS);
+                        redraw();
+                    }
                     EN_CHANGE if SendMessageW(e, EM_GETMODIFY, None, None).0 != 0 => {
                         post(if address == Some(true) { Action::Typing } else { Action::Filter });
                     }
