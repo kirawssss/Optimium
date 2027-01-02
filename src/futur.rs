@@ -2172,6 +2172,7 @@ fn press(hwnd: HWND, msg: u32, wp: WPARAM, x: i32, y: i32) {
                 t.seen = Some(t.last_used);
             }
         });
+        crate::hint(id);
         crate::set_caption();
         layout(0);
         scene(|f, _| f.held = Some(id));

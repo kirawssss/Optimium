@@ -6,6 +6,8 @@ use std::path::{Path, PathBuf};
 pub struct Config {
     pub theme: String,
     pub accent: u32,
+    /// Couleur de l'aile de l'icône ; rien pour celle d'origine.
+    pub icon: Option<u32>,
     pub search: String,
     pub sleep_minutes: f64,
     pub never_sleep: Vec<String>,
@@ -121,6 +123,7 @@ fn parse(text: &str) -> Config {
         language: s("language", "auto"),
         theme: s("theme", "auto"),
         accent: u32::from_str_radix(s("accent", "").trim_start_matches('#'), 16).unwrap_or(0x3FC6A0) & 0xFFFFFF,
+        icon: v["icon_color"].as_str().and_then(|c| u32::from_str_radix(c.trim_start_matches('#'), 16).ok()).map(|c| c & 0xFFFFFF),
         search: if search.contains("%s") { search } else { "https://search.brave.com/search?q=%s".into() },
         sleep_minutes: get("sleep_minutes", "veille_minutes").as_f64().unwrap_or(5.0),
         restore: get("restore_tabs", "restaurer_onglets").as_bool().unwrap_or(true),

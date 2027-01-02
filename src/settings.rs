@@ -1,5 +1,5 @@
 //! Page de réglages, reprise d'un autre navigateur et inscription comme navigateur par défaut.
-use crate::{
+use crate::{icone, 
     config,
     lang::{self, T, t},
     panel::{self, Row},
@@ -26,6 +26,7 @@ pub enum Opt {
     Interface,
     Theme,
     Accent,
+    Icon,
     Language,
     Restore,
     Update,
@@ -112,6 +113,7 @@ pub fn rows(s: &Shared, words: &[String]) -> Vec<Row> {
                 (Opt::Interface, t(T::Interface), Text(t(if c.futur == Some(true) { T::Future } else { T::Classic }).into())),
                 (Opt::Theme, t(T::Theme), Text(theme_name(&c.theme).into())),
                 (Opt::Accent, t(T::Accent), Color(c.accent)),
+                (Opt::Icon, t(T::IconColor), Color(c.icon.unwrap_or(icone::ORIGINAL))),
                 (Opt::Language, t(T::Language), Text(language)),
                 (Opt::Top, t(T::TopSites), Toggle(c.top)),
             ],
@@ -189,6 +191,20 @@ pub fn click(opt: Opt) {
         Opt::Accent => {
             let Some(c) = color(c.accent) else { return };
             set("accent", json!(format!("#{c:06X}")));
+        }
+        Opt::Icon => {
+            // L'icône d'origine ne se propose que si on l'a quittée.
+            let back = c.icon.is_some() && match crate::pick(&[T::ChooseColor, T::OriginalIcon].map(|l| t(l).to_string()), None) {
+                Some(i) => i == 1,
+                None => return,
+            };
+            if back {
+                set("icon_color", Value::Null);
+            } else {
+                let Some(c) = color(c.icon.unwrap_or(icone::ORIGINAL)) else { return };
+                set("icon_color", json!(format!("#{c:06X}")));
+            }
+            icone::changed();
         }
         Opt::Google => return post(Action::New(Some("https://accounts.google.com/".into()))),
         Opt::Extensions => return crate::open_path(sh(|s| s.data.join("extensions"))),

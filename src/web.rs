@@ -182,6 +182,12 @@ fn keys(c: &ICoreWebView2Controller, id: u32) -> Result<()> {
                     || kind == COREWEBVIEW2_KEY_EVENT_KIND_SYSTEM_KEY_DOWN;
                 if down && let Some(x) = shortcut(vk) {
                     a.SetHandled(true)?;
+                    // F8 gardé enfoncé ne doit pas faire clignoter les étiquettes.
+                    let mut s = COREWEBVIEW2_PHYSICAL_KEY_STATUS::default();
+                    a.PhysicalKeyStatus(&mut s)?;
+                    if matches!(x, Action::Links) && s.WasKeyDown.as_bool() {
+                        return Ok(());
+                    }
                     post_to(window_of(id).unwrap_or_default(), x);
                 }
                 Ok(())
@@ -271,6 +277,13 @@ unsafe fn listen(c: &ICoreWebView2Controller, id: u32) -> Result<()> {
         w.add_NavigationStarting(
             &NavigationStartingEventHandler::create(Box::new(move |_, _| {
                 post(Action::Loading(id));
+                Ok(())
+            })),
+            &mut t,
+        )?;
+        w.cast::<ICoreWebView2_2>()?.add_DOMContentLoaded(
+            &DOMContentLoadedEventHandler::create(Box::new(move |_, _| {
+                post(Action::Hint(id));
                 Ok(())
             })),
             &mut t,
@@ -392,9 +405,9 @@ pub fn find(w: &ICoreWebView2) -> Result<()> {
     }
 }
 
-/// Étiquettes à taper sur les liens visibles. Le script n'existe dans la page que le temps de s'en servir.
-pub fn links(w: &ICoreWebView2) {
-    let js = HSTRING::from(include_str!("web/liens.js"));
+/// Étiquettes à taper sur les liens visibles. Le script n'existe dans la page que pendant ce mode.
+pub fn links(w: &ICoreWebView2, on: bool) {
+    let js = HSTRING::from(if on { include_str!("web/liens.js") } else { "window.__op_liens?.off()" });
     unsafe {
         let _ = w.ExecuteScript(&js, &ExecuteScriptCompletedHandler::create(Box::new(|_, _| Ok(()))));
     }

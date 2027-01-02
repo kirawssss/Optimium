@@ -116,6 +116,9 @@ pub enum T {
     SearchTabs,
     CopyAddress,
     UndoDelete,
+    IconColor,
+    ChooseColor,
+    OriginalIcon,
 }
 
 type Table = (&'static str, Vec<&'static str>);
@@ -220,7 +223,7 @@ mod tests {
 
     #[test]
     fn langues_completes() {
-        let n = T::UndoDelete as usize + 1;
+        let n = T::OriginalIcon as usize + 1;
         let all: Vec<Table> = tables().collect();
         assert_eq!(all.len(), 31);
         assert_eq!(all[0].0, "en");

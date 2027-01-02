@@ -9,6 +9,7 @@ mod config;
 mod drop;
 mod ext;
 mod futur;
+mod icone;
 mod intro;
 mod lang;
 mod maj;
@@ -828,17 +829,19 @@ pub fn run(action: Action) {
             if with(|a| a.editing) == Some(true) {
                 post(Action::LeaveAddress);
             }
-            let page = with(|a| a.current().filter(|t| t.shows_page()).and_then(|t| Some((t.ctrl.clone()?, t.web()?)))).flatten();
-            if let (Some((c, w)), false) = (page, futur::in_space()) {
+            let page = with(|a| a.current().filter(|t| t.shows_page()).and_then(|t| t.ctrl.clone())).flatten().filter(|_| !futur::in_space());
+            // Hors d'une page web il n'y a rien à étiqueter : F8 ne peut alors que quitter le mode.
+            with(|a| a.hints = page.is_some() && !a.hints);
+            if let Some(c) = page {
                 unsafe {
-                    // Si la page a déjà le clavier, le lui redonner fermerait ses étiquettes ouvertes.
                     if !GetFocus().is_invalid() {
                         let _ = c.MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
                     }
                 }
-                web::links(&w);
+                hint(active);
             }
         }
+        Action::Hint(id) => hint(id),
         Action::CopyUrl => {
             let url = with(|a| a.current().filter(|t| t.shows_page()).map(|t| t.url.clone())).flatten();
             if url.is_some_and(|u| copy(&u)) {
@@ -1030,6 +1033,7 @@ pub fn run(action: Action) {
             });
             restore_zoom(id);
             record(id, true);
+            hint(id);
             mark("page chargée");
             redraw();
         }
@@ -1206,6 +1210,22 @@ fn open_at(active: u32, url: String, new: bool) {
         return post(Action::New(Some(url)));
     }
     go(target(active), url);
+}
+
+/// Accorde les étiquettes de la page affichée avec le mode F8 de la fenêtre.
+pub fn hint(id: u32) {
+    let now = with(|a| {
+        let on = a.hints;
+        if a.active != id {
+            return None;
+        }
+        let t = a.tab(id).filter(|t| t.shows_page())?;
+        let was = std::mem::replace(&mut t.hinted, on);
+        if on || was { t.web().map(|w| (w, on)) } else { None }
+    });
+    if let Some(Some((w, on))) = now {
+        web::links(&w, on);
+    }
 }
 
 pub fn show_tab(id: u32) {
@@ -2080,6 +2100,7 @@ pub fn create_window(place: Option<[i32; 4]>, private: bool, futur: bool) -> Opt
             over: None,
             tabs_only: false,
             hold: None,
+            hints: false,
             completion: None,
             drag: None,
             tab_move: false,
@@ -2207,6 +2228,8 @@ fn main() -> Result<()> {
 
         let inst: HINSTANCE = GetModuleHandleW(None)?.into();
         let cursor = LoadCursorW(None, IDC_ARROW)?;
+        let config = config::load(&data);
+        let [big, small] = icone::load(&data, config.icon);
         for (name, f) in [
             (w!("Optimium"), wndproc as unsafe extern "system" fn(_, _, _, _) -> _),
             (w!("OptimiumPopup"), popupproc as _),
@@ -2219,7 +2242,8 @@ fn main() -> Result<()> {
                 lpfnWndProc: Some(f),
                 hInstance: inst,
                 hCursor: cursor,
-                hIcon: LoadIconW(Some(inst), PCWSTR(1 as _)).unwrap_or_default(),
+                hIcon: big,
+                hIconSm: small,
                 lpszClassName: name,
                 ..Default::default()
             });
@@ -2230,7 +2254,6 @@ fn main() -> Result<()> {
         )?;
         HUB.set(hub);
 
-        let config = config::load(&data);
         lang::init(&config.language);
         let (session, show_bar) = store::load_session(&data.join("session.json"));
         let mut shared = Shared {

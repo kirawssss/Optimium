@@ -52,6 +52,8 @@ pub enum Action {
     Turn(i32),
     /// Étiquettes sur les liens de la page.
     Links,
+    /// La page d'un onglet est prête à recevoir les étiquettes.
+    Hint(u32),
     CopyUrl,
     Undo,
     Nth(usize),
@@ -154,6 +156,8 @@ pub struct Tab {
     pub last_used: Instant,
     /// Dernière fois que l'onglet a été regardé ; rien s'il attend encore à l'arrière-plan.
     pub seen: Option<Instant>,
+    /// Sa page porte les étiquettes de liens.
+    pub hinted: bool,
     pub zoom: f64,
     pub pinned: bool,
     pub sound: bool,
@@ -180,6 +184,7 @@ impl Tab {
             sleeping: false,
             last_used: Instant::now(),
             seen: None,
+            hinted: false,
             zoom: 1.0,
             pinned: false,
             sound: false,
@@ -338,6 +343,8 @@ pub struct App {
     /// La barre ne cherche que parmi les onglets ouverts.
     pub tabs_only: bool,
     pub hold: Option<crate::tabs::Hold>,
+    /// F8 : les liens gardent leurs étiquettes, de page en page, jusqu'au prochain F8.
+    pub hints: bool,
     pub completion: Option<(String, String)>,
     pub drag: Option<Drag>,
     /// La fenêtre est déplacée par son unique onglet : elle peut être déposée dans une autre.

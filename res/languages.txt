@@ -102,6 +102,9 @@ Open a link from the keyboard
 Search open tabs
 Copy page address
 Undo a deletion
+Icon color
+Choose a color…
+Original icon
 
 [fr]
 Nouvel onglet
@@ -207,6 +210,9 @@ Ouvrir un lien au clavier
 Chercher un onglet ouvert
 Copier l'adresse de la page
 Annuler une suppression
+Couleur de l'icône
+Choisir une couleur…
+Icône d'origine
 
 [es]
 Nueva pestaña
@@ -312,6 +318,9 @@ Abrir un enlace con el teclado
 Buscar en las pestañas abiertas
 Copiar la dirección de la página
 Deshacer una eliminación
+Color del icono
+Elegir un color…
+Icono original
 
 [pt-BR]
 Nova guia
@@ -417,6 +426,9 @@ Abrir um link pelo teclado
 Pesquisar guias abertas
 Copiar o endereço da página
 Desfazer uma exclusão
+Cor do ícone
+Escolher uma cor…
+Ícone original
 
 [pt-PT]
 Novo separador
@@ -522,6 +534,9 @@ Abrir uma ligação com o teclado
 Procurar separadores abertos
 Copiar o endereço da página
 Anular uma eliminação
+Cor do ícone
+Escolher uma cor…
+Ícone original
 
 [de]
 Neuer Tab
@@ -627,6 +642,9 @@ Link per Tastatur öffnen
 Offene Tabs durchsuchen
 Seitenadresse kopieren
 Löschen rückgängig machen
+Symbolfarbe
+Farbe auswählen…
+Originalsymbol
 
 [it]
 Nuova scheda
@@ -732,6 +750,9 @@ Apri un link dalla tastiera
 Cerca tra le schede aperte
 Copia l'indirizzo della pagina
 Annulla un'eliminazione
+Colore dell'icona
+Scegli un colore…
+Icona originale
 
 [nl]
 Nieuw tabblad
@@ -837,6 +858,9 @@ Een link openen met het toetsenbord
 Open tabbladen doorzoeken
 Paginaadres kopiëren
 Verwijderen ongedaan maken
+Pictogramkleur
+Kies een kleur…
+Oorspronkelijk pictogram
 
 [pl]
 Nowa karta
@@ -942,6 +966,9 @@ Otwórz link z klawiatury
 Szukaj w otwartych kartach
 Kopiuj adres strony
 Cofnij usunięcie
+Kolor ikony
+Wybierz kolor…
+Oryginalna ikona
 
 [cs]
 Nová karta
@@ -1047,6 +1074,9 @@ Otevřít odkaz klávesnicí
 Hledat v otevřených panelech
 Kopírovat adresu stránky
 Vrátit smazání
+Barva ikony
+Vybrat barvu…
+Původní ikona
 
 [sk]
 Nová karta
@@ -1152,6 +1182,9 @@ Otvoriť odkaz klávesnicou
 Hľadať na otvorených kartách
 Kopírovať adresu stránky
 Vrátiť odstránenie
+Farba ikony
+Vybrať farbu…
+Pôvodná ikona
 
 [hu]
 Új lap
@@ -1257,6 +1290,9 @@ Hivatkozás megnyitása billentyűzettel
 Keresés a megnyitott lapokon
 Oldal címének másolása
 Törlés visszavonása
+Ikon színe
+Szín kiválasztása…
+Eredeti ikon
 
 [ro]
 Filă nouă
@@ -1362,6 +1398,9 @@ Deschide un link de la tastatură
 Caută în filele deschise
 Copiază adresa paginii
 Anulează o ștergere
+Culoarea pictogramei
+Alege o culoare…
+Pictograma originală
 
 [sv]
 Ny flik
@@ -1467,6 +1506,9 @@ Ctrl+Tabb följer senaste användning
 Sök bland öppna flikar
 Kopiera sidans adress
 Ångra en borttagning
+Ikonfärg
+Välj en färg…
+Ursprunglig ikon
 
 [da]
 Ny fane
@@ -1572,6 +1614,9 @@ Ctrl+Tab følger seneste brug
 Søg i åbne faner
 Kopiér sidens adresse
 Fortryd en sletning
+Ikonfarve
+Vælg en farve…
+Oprindeligt ikon
 
 [nb]
 Ny fane
@@ -1677,6 +1722,9 @@ Ctrl+Tab følger siste bruk
 Søk i åpne faner
 Kopier sidens adresse
 Angre en sletting
+Ikonfarge
+Velg en farge…
+Opprinnelig ikon
 
 [fi]
 Uusi välilehti
@@ -1782,6 +1830,9 @@ Avaa linkki näppäimistöllä
 Hae avoimista välilehdistä
 Kopioi sivun osoite
 Kumoa poisto
+Kuvakkeen väri
+Valitse väri…
+Alkuperäinen kuvake
 
 [el]
 Νέα καρτέλα
@@ -1887,6 +1938,9 @@ Cookie και δεδομένα ιστότοπων
 Αναζήτηση στις ανοιχτές καρτέλες
 Αντιγραφή διεύθυνσης σελίδας
 Αναίρεση διαγραφής
+Χρώμα εικονιδίου
+Επιλογή χρώματος…
+Αρχικό εικονίδιο
 
 [tr]
 Yeni sekme
@@ -1992,6 +2046,9 @@ Klavyeyle bağlantı aç
 Açık sekmelerde ara
 Sayfa adresini kopyala
 Silmeyi geri al
+Simge rengi
+Renk seç…
+Özgün simge
 
 [ru]
 Новая вкладка
@@ -2097,6 +2154,9 @@ Ctrl+Tab в порядке недавнего использования
 Поиск по открытым вкладкам
 Копировать адрес страницы
 Отменить удаление
+Цвет значка
+Выбрать цвет…
+Исходный значок
 
 [uk]
 Нова вкладка
@@ -2202,6 +2262,9 @@ Ctrl+Tab за порядком останнього використання
 Пошук у відкритих вкладках
 Копіювати адресу сторінки
 Скасувати видалення
+Колір значка
+Вибрати колір…
+Початковий значок
 
 [ar]
 علامة تبويب جديدة
@@ -2307,6 +2370,9 @@ Ctrl Shift
 البحث في علامات التبويب المفتوحة
 نسخ عنوان الصفحة
 التراجع عن الحذف
+لون الأيقونة
+اختيار لون…
+الأيقونة الأصلية
 
 [he]
 כרטיסייה חדשה
@@ -2412,6 +2478,9 @@ Ctrl+Tab לפי סדר השימוש האחרון
 חיפוש בכרטיסיות פתוחות
 העתקת כתובת הדף
 ביטול מחיקה
+צבע הסמל
+בחירת צבע…
+הסמל המקורי
 
 [hi]
 नया टैब
@@ -2517,6 +2586,9 @@ Ctrl+Tab हाल के उपयोग के क्रम में चल�
 खुले टैब में खोजें
 पेज का पता कॉपी करें
 हटाना पूर्ववत करें
+आइकन का रंग
+रंग चुनें…
+मूल आइकन
 
 [id]
 Tab baru
@@ -2622,6 +2694,9 @@ Buka tautan dengan keyboard
 Cari tab yang terbuka
 Salin alamat halaman
 Urungkan penghapusan
+Warna ikon
+Pilih warna…
+Ikon asli
 
 [vi]
 Thẻ mới
@@ -2727,6 +2802,9 @@ Mở liên kết bằng bàn phím
 Tìm trong các thẻ đang mở
 Sao chép địa chỉ trang
 Hoàn tác xóa
+Màu biểu tượng
+Chọn màu…
+Biểu tượng gốc
 
 [th]
 แท็บใหม่
@@ -2832,6 +2910,9 @@ Ctrl+Tab ตามลำดับการใช้ล่าสุด
 ค้นหาแท็บที่เปิดอยู่
 คัดลอกที่อยู่หน้าเว็บ
 เลิกทำการลบ
+สีไอคอน
+เลือกสี…
+ไอคอนเดิม
 
 [ja]
 新しいタブ
@@ -2937,6 +3018,9 @@ Ctrl+Tab を最近使った順にする
 開いているタブを検索
 ページのアドレスをコピー
 削除を元に戻す
+アイコンの色
+色を選択…
+元のアイコン
 
 [ko]
 새 탭
@@ -3042,6 +3126,9 @@ Ctrl+Tab을 최근 사용 순서로 전환
 열린 탭 검색
 페이지 주소 복사
 삭제 실행 취소
+아이콘 색상
+색상 선택…
+원래 아이콘
 
 [zh-Hans]
 新建标签页
@@ -3147,6 +3234,9 @@ Ctrl+Tab 按最近使用顺序切换
 搜索打开的标签页
 复制网页地址
 撤销删除
+图标颜色
+选择颜色…
+原始图标
 
 [zh-Hant]
 新分頁
@@ -3252,3 +3342,6 @@ Ctrl+Tab 依最近使用順序切換
 搜尋開啟的分頁
 複製網頁位址
 復原刪除
+圖示顏色
+選擇顏色…
+原始圖示

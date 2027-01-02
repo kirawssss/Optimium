@@ -92,6 +92,7 @@ pub fn activate(id: u32) {
     if load {
         ensure_engine(id);
     }
+    crate::hint(id);
     crate::set_caption();
     dirty();
 }
